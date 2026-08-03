@@ -14,9 +14,6 @@ const accountSuccess = document.getElementById("account-success");
 
 const statusEl = document.getElementById("conn-status");
 const statusLabel = document.getElementById("conn-label");
-const urlEl = document.getElementById("local-url");
-const qrImg = document.getElementById("qr-img");
-const copyBtn = document.getElementById("copy-btn");
 const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("file-input");
 const filesList = document.getElementById("files-list");
@@ -82,7 +79,6 @@ function enterApp() {
   if (currentUser.role === "admin") loadGuests();
   initRealtime();
   loadFiles();
-  loadInfo();
 }
 
 // ---------- التنقل بين الأقسام (القائمة الجانبية) ----------
@@ -180,26 +176,6 @@ function initRealtime() {
   });
   socket.on("files-changed", loadFiles);
 }
-
-// ---------- معلومات الرابط ورمز QR ----------
-async function loadInfo() {
-  try {
-    const res = await fetch("/api/info");
-    const { url, qr } = await res.json();
-    urlEl.textContent = url;
-    qrImg.src = qr;
-  } catch (e) {
-    urlEl.textContent = "تعذر تحميل الرابط";
-  }
-}
-
-copyBtn.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(urlEl.textContent);
-    copyBtn.title = "تم النسخ!";
-    setTimeout(() => (copyBtn.title = "نسخ الرابط"), 1500);
-  } catch (e) {}
-});
 
 // ---------- قائمة الملفات ----------
 function formatSize(bytes) {
