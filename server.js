@@ -116,6 +116,19 @@ app.get("/api/me", (req, res) => {
   res.json({ user: req.session.user || null });
 });
 
+app.post("/api/change-password", requireAuth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ ok: false, error: "أدخل كلمة المرور الحالية والجديدة" });
+  }
+  try {
+    await users.changePassword(req.session.user.username, currentPassword, newPassword);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
 // ---------- إدارة حسابات الضيوف (أدمن فقط) ----------
 app.get("/api/users", requireAdmin, async (req, res) => {
   res.json({ guests: await users.listGuests() });

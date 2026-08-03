@@ -4,10 +4,13 @@ const loginError = document.getElementById("login-error");
 const appRoot = document.getElementById("app-root");
 const userLabel = document.getElementById("user-label");
 const logoutBtn = document.getElementById("logout-btn");
-const adminSection = document.getElementById("admin-section");
+const navAdmin = document.getElementById("nav-admin");
 const addGuestForm = document.getElementById("add-guest-form");
 const adminError = document.getElementById("admin-error");
 const guestsList = document.getElementById("guests-list");
+const changePasswordForm = document.getElementById("change-password-form");
+const accountError = document.getElementById("account-error");
+const accountSuccess = document.getElementById("account-success");
 
 const statusEl = document.getElementById("conn-status");
 const statusLabel = document.getElementById("conn-label");
@@ -75,12 +78,49 @@ function enterApp() {
   loginScreen.classList.add("hidden");
   appRoot.classList.remove("hidden");
   userLabel.textContent = `${currentUser.username}${currentUser.role === "admin" ? " (أدمن)" : ""}`;
-  adminSection.classList.toggle("hidden", currentUser.role !== "admin");
+  navAdmin.classList.toggle("hidden", currentUser.role !== "admin");
   if (currentUser.role === "admin") loadGuests();
   initRealtime();
   loadFiles();
   loadInfo();
 }
+
+// ---------- التنقل بين الأقسام (القائمة الجانبية) ----------
+const navItems = document.querySelectorAll(".nav-item");
+const views = {
+  home: document.getElementById("view-home"),
+  admin: document.getElementById("view-admin"),
+  account: document.getElementById("view-account"),
+};
+function switchView(name) {
+  Object.entries(views).forEach(([key, el]) => el.classList.toggle("hidden", key !== name));
+  navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.view === name));
+}
+navItems.forEach((btn) => {
+  btn.addEventListener("click", () => switchView(btn.dataset.view));
+});
+
+// ---------- تغيير كلمة المرور ----------
+changePasswordForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  accountError.classList.add("hidden");
+  accountSuccess.classList.add("hidden");
+  const currentPassword = document.getElementById("current-password").value;
+  const newPassword = document.getElementById("new-password").value;
+  const res = await fetch("/api/change-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    accountError.textContent = data.error || "تعذر تغيير كلمة المرور";
+    accountError.classList.remove("hidden");
+    return;
+  }
+  changePasswordForm.reset();
+  accountSuccess.classList.remove("hidden");
+});
 
 // ---------- لوحة الأدمن ----------
 async function loadGuests() {
@@ -257,36 +297,29 @@ function closePreview() {
 previewClose.addEventListener("click", closePreview);
 previewModal.querySelector(".preview-backdrop").addEventListener("click", closePreview);
 
-function renderFiles(files) {
-  filesCount.textContent = files.length;
-  filesList.innerHTML = "";
-  emptyState.classList.toggle("show", files.length === 0);
+const FOLDER_ICON = `<svg class="folder-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const CHEVRON_ICON = `<svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-  files.forEach((f) => {
-    const kind = getFileKind(f.name);
-    const li = document.createElement("li");
-    li.className = "file-row";
+function fileRowHtml(f) {
+  const kind = getFileKind(f.name);
+  const iconMarkup =
+    kind === "image"
+      ? `<img class="file-thumb" src="/view/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.storedName)}" alt="" loading="lazy" />`
+      : ICONS[kind];
 
-    const iconMarkup =
-      kind === "image"
-        ? `<img class="file-thumb" src="/view/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.storedName)}" alt="" loading="lazy" />`
-        : ICONS[kind];
+  const ext = f.name.split(".").pop().toLowerCase();
+  const canPreview = PREVIEWABLE_EXT.includes(ext);
+  const previewBtn = canPreview
+    ? `<button class="preview-trigger" title="معاينة" aria-label="معاينة ${escapeHtml(f.name)}" data-owner="${f.owner}" data-name="${f.storedName}" data-fname="${escapeHtml(f.name)}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>`
+    : "";
 
-    const ownerBadge =
-      currentUser.role === "admin" ? `<span class="owner-badge">${escapeHtml(f.owner)}</span>` : "";
-
-    const ext = f.name.split(".").pop().toLowerCase();
-    const canPreview = PREVIEWABLE_EXT.includes(ext);
-    const previewBtn = canPreview
-      ? `<button class="preview-trigger" title="معاينة" aria-label="معاينة ${escapeHtml(f.name)}" data-owner="${f.owner}" data-name="${f.storedName}" data-fname="${escapeHtml(f.name)}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
-        </button>`
-      : "";
-
-    li.innerHTML = `
+  return `
+    <div class="file-row">
       <div class="file-icon ft-${kind}">${iconMarkup}</div>
       <div class="file-meta">
-        <p class="file-name">${escapeHtml(f.name)}${ownerBadge}</p>
+        <p class="file-name">${escapeHtml(f.name)}</p>
         <p class="file-sub">${formatSize(f.size)} · ${formatTime(f.uploadedAt)}</p>
       </div>
       <div class="file-actions">
@@ -298,9 +331,41 @@ function renderFiles(files) {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </div>
-    `;
-    filesList.appendChild(li);
-  });
+    </div>
+  `;
+}
+
+function renderFiles(files) {
+  filesCount.textContent = files.length;
+  emptyState.classList.toggle("show", files.length === 0);
+
+  if (currentUser.role === "admin") {
+    // نجمع الملفات في "مجلد" منفصل لكل مستخدم
+    const byOwner = {};
+    files.forEach((f) => {
+      if (!byOwner[f.owner]) byOwner[f.owner] = [];
+      byOwner[f.owner].push(f);
+    });
+    const owners = Object.keys(byOwner).sort((a, b) => (a === currentUser.username ? -1 : a.localeCompare(b)));
+    filesList.innerHTML = owners
+      .map((owner) => {
+        const ownerFiles = byOwner[owner];
+        return `
+          <details class="owner-group" open>
+            <summary>
+              ${FOLDER_ICON}
+              <span class="owner-name">${escapeHtml(owner)}</span>
+              <span class="owner-count">${ownerFiles.length} ملف</span>
+              ${CHEVRON_ICON}
+            </summary>
+            <div class="owner-files">${ownerFiles.map(fileRowHtml).join("")}</div>
+          </details>
+        `;
+      })
+      .join("");
+  } else {
+    filesList.innerHTML = files.map(fileRowHtml).join("");
+  }
 
   filesList.querySelectorAll(".preview-trigger").forEach((btn) => {
     btn.addEventListener("click", () => {
