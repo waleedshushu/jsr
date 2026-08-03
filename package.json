@@ -1,15 +1,18 @@
 {
   "name": "jisr-file-transfer",
-  "version": "1.0.0",
-  "description": "تطبيق ويب محلي لنقل الملفات بسهولة بين الجوال والكمبيوتر عبر نفس شبكة الواي فاي",
+  "version": "2.0.0",
+  "description": "تطبيق ويب لنقل الملفات بين الجوال والكمبيوتر، بحسابات مستخدمين ودعم تخزين سحابي دائم",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
     "express": "^4.19.2",
+    "express-session": "^1.18.0",
     "multer": "^2.0.1",
     "socket.io": "^4.7.5",
-    "qrcode": "^1.5.3"
+    "qrcode": "^1.5.3",
+    "bcryptjs": "^2.4.3",
+    "@aws-sdk/client-s3": "^3.600.0"
   }
 }

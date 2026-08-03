@@ -1,38 +1,40 @@
-// جِسر — سيرفر نقل الملفات بين الجوال والكمبيوتر عبر الشبكة المحلية
+// جِسر — سيرفر نقل الملفات، بحسابات أدمن/ضيوف وتخزين قابل للدوام (محلي أو سحابي)
 const express = require("express");
 const http = require("http");
 const path = require("path");
 const os = require("os");
-const fs = require("fs");
+const crypto = require("crypto");
 const multer = require("multer");
 const QRCode = require("qrcode");
+const session = require("express-session");
 const { Server } = require("socket.io");
 
-const PORT = process.env.PORT || 3000;
-const UPLOAD_DIR = path.join(__dirname, "public", "uploads");
+const storage = require("./lib/storage");
+const users = require("./lib/users");
 
-// تأكد من وجود مجلد الرفع
-if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const PORT = process.env.PORT || 3000;
+const MAX_FILE_MB = parseInt(process.env.MAX_FILE_MB || "200", 10);
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.static(path.join(__dirname, "public")));
+app.set("trust proxy", 1);
 app.use(express.json());
-
-// ---------- إعداد رفع الملفات ----------
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    // نحافظ على الاسم الأصلي، ونضيف بادئة زمنية لتفادي التكرار
-    const safeName = Buffer.from(file.originalname, "latin1").toString("utf8");
-    const unique = Date.now() + "-" + Math.round(Math.random() * 1e6);
-    cb(null, unique + "__" + safeName);
-  },
-});
-const MAX_FILE_MB = parseInt(process.env.MAX_FILE_MB || "200", 10);
-const upload = multer({ storage, limits: { fileSize: MAX_FILE_MB * 1024 * 1024 } });
+app.use(
+  session({
+    secret: SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 1000 * 60 * 60 * 24 * 7, // أسبوع
+    },
+  })
+);
+app.use(express.static(path.join(__dirname, "public")));
 
 // ---------- أدوات مساعدة ----------
 function getLocalIP() {
@@ -45,7 +47,6 @@ function getLocalIP() {
   return "127.0.0.1";
 }
 
-// يبني الرابط العام بالاعتماد على الطلب نفسه (يشتغل صح سواء محليًا أو بعد الرفع على استضافة)
 function getPublicUrl(req) {
   if (process.env.BASE_URL) return process.env.BASE_URL.replace(/\/$/, "");
   const proto = req.headers["x-forwarded-proto"] || req.protocol;
@@ -53,27 +54,100 @@ function getPublicUrl(req) {
   return `${proto}://${host}`;
 }
 
-function listFiles() {
-  return fs
-    .readdirSync(UPLOAD_DIR)
-    .filter((f) => !f.startsWith("."))
-    .map((f) => {
-      const stat = fs.statSync(path.join(UPLOAD_DIR, f));
-      const sepIndex = f.indexOf("__");
-      const originalName = sepIndex !== -1 ? f.slice(sepIndex + 2) : f;
-      return {
-        storedName: f,
-        name: originalName,
-        size: stat.size,
-        uploadedAt: stat.mtimeMs,
-      };
-    })
-    .sort((a, b) => b.uploadedAt - a.uploadedAt);
+async function requireAuth(req, res, next) {
+  if (!req.session.user) return res.status(401).json({ ok: false, error: "يلزم تسجيل الدخول" });
+  const stillValid = await users.userStillValid(req.session.user.username);
+  if (!stillValid) {
+    req.session.destroy(() => {});
+    return res.status(401).json({ ok: false, error: "تم إلغاء هذا الحساب" });
+  }
+  next();
 }
 
-// ---------- المسارات (API) ----------
+function requireAdmin(req, res, next) {
+  if (!req.session.user || req.session.user.role !== "admin") {
+    return res.status(403).json({ ok: false, error: "هذا الإجراء للأدمن فقط" });
+  }
+  next();
+}
 
-// معلومات الاتصال (الرابط + رمز QR) — يُبنى من الطلب نفسه، فيعمل صح محليًا أو بعد النشر على الإنترنت
+// يحوّل سجلات storage.listFiles الخام إلى شكل جاهز للواجهة
+function toFileEntry(raw) {
+  // المفتاح شكله: users/<username>/<storedName>
+  const parts = raw.key.split("/");
+  const owner = parts[1];
+  const storedName = parts.slice(2).join("/");
+  const sepIndex = storedName.indexOf("__");
+  const name = sepIndex !== -1 ? storedName.slice(sepIndex + 2) : storedName;
+  return {
+    owner,
+    storedName,
+    name,
+    size: raw.size,
+    uploadedAt: raw.lastModified,
+  };
+}
+
+async function listFilesForSession(sessionUser) {
+  const prefix = sessionUser.role === "admin" ? "users/" : `users/${sessionUser.username}/`;
+  const raw = await storage.listFiles(prefix);
+  return raw.map(toFileEntry).sort((a, b) => b.uploadedAt - a.uploadedAt);
+}
+
+async function broadcastRefresh() {
+  io.emit("files-changed");
+}
+
+// ---------- المصادقة ----------
+app.post("/api/login", async (req, res) => {
+  const { username, password } = req.body || {};
+  if (!username || !password) return res.status(400).json({ ok: false, error: "أدخل اسم المستخدم وكلمة المرور" });
+  const user = await users.verifyLogin(username, password);
+  if (!user) return res.status(401).json({ ok: false, error: "بيانات الدخول غير صحيحة" });
+  req.session.user = user;
+  res.json({ ok: true, user });
+});
+
+app.post("/api/logout", (req, res) => {
+  req.session.destroy(() => res.json({ ok: true }));
+});
+
+app.get("/api/me", (req, res) => {
+  res.json({ user: req.session.user || null });
+});
+
+// ---------- إدارة حسابات الضيوف (أدمن فقط) ----------
+app.get("/api/users", requireAdmin, async (req, res) => {
+  res.json({ guests: await users.listGuests() });
+});
+
+app.post("/api/users", requireAdmin, async (req, res) => {
+  const { username, password } = req.body || {};
+  if (!username || !password || password.length < 4) {
+    return res.status(400).json({ ok: false, error: "اسم المستخدم وكلمة مرور لا تقل عن 4 أحرف مطلوبان" });
+  }
+  try {
+    await users.createGuest(username.trim(), password);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete("/api/users/:username", requireAdmin, async (req, res) => {
+  try {
+    await users.deleteGuest(req.params.username);
+    // احذف ملفات هذا الضيف أيضًا
+    const raw = await storage.listFiles(`users/${req.params.username}/`);
+    for (const f of raw) await storage.deleteFile(f.key);
+    await broadcastRefresh();
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+// ---------- معلومات الرابط ورمز QR (عام، لا يحتاج دخول) ----------
 app.get("/api/info", async (req, res) => {
   const url = getPublicUrl(req);
   try {
@@ -84,14 +158,18 @@ app.get("/api/info", async (req, res) => {
   }
 });
 
-// قائمة الملفات الحالية
-app.get("/api/files", (req, res) => {
-  res.json(listFiles());
+// ---------- الملفات ----------
+app.get("/api/files", requireAuth, async (req, res) => {
+  res.json(await listFilesForSession(req.session.user));
 });
 
-// رفع ملف أو أكثر
-app.post("/api/upload", (req, res) => {
-  upload.array("files")(req, res, (err) => {
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_FILE_MB * 1024 * 1024 },
+});
+
+app.post("/api/upload", requireAuth, (req, res) => {
+  upload.array("files")(req, res, async (err) => {
     if (err) {
       const message =
         err.code === "LIMIT_FILE_SIZE"
@@ -99,40 +177,88 @@ app.post("/api/upload", (req, res) => {
           : "تعذر رفع الملف";
       return res.status(400).json({ ok: false, error: message });
     }
-    io.emit("files-updated", listFiles());
+    const username = req.session.user.username;
+    for (const file of req.files || []) {
+      const safeName = Buffer.from(file.originalname, "latin1").toString("utf8");
+      const unique = Date.now() + "-" + Math.round(Math.random() * 1e6);
+      const storedName = `${unique}__${safeName}`;
+      await storage.putFile(`users/${username}/${storedName}`, file.buffer);
+    }
+    await broadcastRefresh();
     res.json({ ok: true, count: req.files ? req.files.length : 0 });
   });
 });
 
-// تنزيل ملف باسمه الأصلي
-app.get("/download/:storedName", (req, res) => {
-  const filePath = path.join(UPLOAD_DIR, req.params.storedName);
-  if (!fs.existsSync(filePath)) return res.status(404).send("الملف غير موجود");
-  const sepIndex = req.params.storedName.indexOf("__");
-  const originalName =
-    sepIndex !== -1 ? req.params.storedName.slice(sepIndex + 2) : req.params.storedName;
-  res.download(filePath, originalName);
+// خرائط أنواع الملفات المدعومة للمعاينة داخل المتصفح
+const PREVIEW_MIME = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif",
+  webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp",
+  pdf: "application/pdf",
+  mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm",
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4",
+  txt: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8",
+  json: "application/json; charset=utf-8", md: "text/plain; charset=utf-8",
+  log: "text/plain; charset=utf-8",
+};
+
+function extOf(name) {
+  return name.split(".").pop().toLowerCase();
+}
+
+// معاينة اختيارية داخل المتصفح (بدون إجبار تنزيل) — لنفس صلاحيات التنزيل
+app.get("/view/:owner/:storedName", requireAuth, async (req, res) => {
+  const { owner, storedName } = req.params;
+  if (req.session.user.role !== "admin" && req.session.user.username !== owner) {
+    return res.status(403).send("غير مصرح لك بهذا الملف");
+  }
+  const mime = PREVIEW_MIME[extOf(storedName)];
+  if (!mime) return res.status(415).send("لا تتوفر معاينة لهذا النوع من الملفات");
+  const buf = await storage.getFileBuffer(`users/${owner}/${storedName}`);
+  if (!buf) return res.status(404).send("الملف غير موجود");
+  res.setHeader("Content-Type", mime);
+  res.setHeader("Content-Disposition", "inline");
+  res.send(buf);
 });
 
-// حذف ملف
-app.delete("/api/files/:storedName", (req, res) => {
-  const filePath = path.join(UPLOAD_DIR, req.params.storedName);
-  if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-  io.emit("files-updated", listFiles());
+app.get("/download/:owner/:storedName", requireAuth, async (req, res) => {
+  const { owner, storedName } = req.params;
+  if (req.session.user.role !== "admin" && req.session.user.username !== owner) {
+    return res.status(403).send("غير مصرح لك بهذا الملف");
+  }
+  const buf = await storage.getFileBuffer(`users/${owner}/${storedName}`);
+  if (!buf) return res.status(404).send("الملف غير موجود");
+  const sepIndex = storedName.indexOf("__");
+  const originalName = sepIndex !== -1 ? storedName.slice(sepIndex + 2) : storedName;
+  res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(originalName)}`);
+  res.send(buf);
+});
+
+app.delete("/api/files/:owner/:storedName", requireAuth, async (req, res) => {
+  const { owner, storedName } = req.params;
+  if (req.session.user.role !== "admin" && req.session.user.username !== owner) {
+    return res.status(403).json({ ok: false, error: "غير مصرح لك بهذا الملف" });
+  }
+  await storage.deleteFile(`users/${owner}/${storedName}`);
+  await broadcastRefresh();
   res.json({ ok: true });
 });
 
-// ---------- Socket.io ----------
+// ---------- Socket.io: مجرد إشعار بضرورة إعادة الجلب (كل عميل يجلب حسب صلاحياته) ----------
 io.on("connection", (socket) => {
-  socket.emit("files-updated", listFiles());
+  socket.emit("files-changed");
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  const ip = getLocalIP();
-  console.log("========================================");
-  console.log("  جِسر يعمل الآن 🚀");
-  console.log(`  محليًا:            http://localhost:${PORT}`);
-  console.log(`  بنفس شبكة الواي فاي: http://${ip}:${PORT}`);
-  console.log("  بعد النشر على استضافة، الرابط العام سيظهر تلقائيًا داخل الصفحة");
-  console.log("========================================");
-});
+// ---------- الإقلاع ----------
+(async () => {
+  const adminUsername = await users.ensureAdmin();
+  server.listen(PORT, "0.0.0.0", () => {
+    const ip = getLocalIP();
+    console.log("========================================");
+    console.log("  جِسر يعمل الآن 🚀");
+    console.log(`  محليًا:            http://localhost:${PORT}`);
+    console.log(`  بنفس شبكة الواي فاي: http://${ip}:${PORT}`);
+    console.log(`  حساب الأدمن:        ${adminUsername}`);
+    console.log(`  وضع التخزين:        ${storage.USE_S3 ? "سحابي (دائم)" : "محلي (قد لا يكون دائمًا)"}`);
+    console.log("========================================");
+  });
+})();

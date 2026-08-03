@@ -1,4 +1,14 @@
-const socket = io();
+const loginScreen = document.getElementById("login-screen");
+const loginForm = document.getElementById("login-form");
+const loginError = document.getElementById("login-error");
+const appRoot = document.getElementById("app-root");
+const userLabel = document.getElementById("user-label");
+const logoutBtn = document.getElementById("logout-btn");
+const adminSection = document.getElementById("admin-section");
+const addGuestForm = document.getElementById("add-guest-form");
+const adminError = document.getElementById("admin-error");
+const guestsList = document.getElementById("guests-list");
+
 const statusEl = document.getElementById("conn-status");
 const statusLabel = document.getElementById("conn-label");
 const urlEl = document.getElementById("local-url");
@@ -13,28 +23,135 @@ const progressWrap = document.getElementById("upload-progress-wrap");
 const progressFill = document.getElementById("progress-fill");
 const progressLabel = document.getElementById("progress-label");
 
-// ---------- حالة الاتصال ----------
-socket.on("connect", () => {
-  statusEl.classList.add("online");
-  statusEl.classList.remove("offline");
-  statusLabel.textContent = "متصل بالشبكة";
-});
-socket.on("disconnect", () => {
-  statusEl.classList.remove("online");
-  statusEl.classList.add("offline");
-  statusLabel.textContent = "انقطع الاتصال";
+let currentUser = null;
+let socket = null;
+
+// ---------- المصادقة ----------
+async function checkSession() {
+  const res = await fetch("/api/me");
+  const data = await res.json();
+  if (data.user) {
+    currentUser = data.user;
+    enterApp();
+  } else {
+    loginScreen.classList.remove("hidden");
+    appRoot.classList.add("hidden");
+  }
+}
+
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  loginError.classList.add("hidden");
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value;
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      loginError.textContent = data.error || "تعذر تسجيل الدخول";
+      loginError.classList.remove("hidden");
+      return;
+    }
+    currentUser = data.user;
+    enterApp();
+  } catch (err) {
+    loginError.textContent = "تعذر الاتصال بالسيرفر";
+    loginError.classList.remove("hidden");
+  }
 });
 
+logoutBtn.addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  currentUser = null;
+  if (socket) socket.disconnect();
+  location.reload();
+});
+
+function enterApp() {
+  loginScreen.classList.add("hidden");
+  appRoot.classList.remove("hidden");
+  userLabel.textContent = `${currentUser.username}${currentUser.role === "admin" ? " (أدمن)" : ""}`;
+  adminSection.classList.toggle("hidden", currentUser.role !== "admin");
+  if (currentUser.role === "admin") loadGuests();
+  initRealtime();
+  loadFiles();
+  loadInfo();
+}
+
+// ---------- لوحة الأدمن ----------
+async function loadGuests() {
+  const res = await fetch("/api/users");
+  const data = await res.json();
+  guestsList.innerHTML = "";
+  (data.guests || []).forEach((username) => {
+    const li = document.createElement("li");
+    li.className = "guest-row";
+    li.innerHTML = `<span>${escapeHtml(username)}</span>
+      <button data-username="${username}" aria-label="حذف ${escapeHtml(username)}" title="حذف الحساب">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>`;
+    guestsList.appendChild(li);
+  });
+  guestsList.querySelectorAll("button[data-username]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!confirm(`حذف حساب "${btn.dataset.username}" وكل ملفاته؟`)) return;
+      await fetch(`/api/users/${encodeURIComponent(btn.dataset.username)}`, { method: "DELETE" });
+      loadGuests();
+    });
+  });
+}
+
+addGuestForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  adminError.classList.add("hidden");
+  const username = document.getElementById("new-guest-username").value.trim();
+  const password = document.getElementById("new-guest-password").value;
+  const res = await fetch("/api/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    adminError.textContent = data.error || "تعذر إنشاء الحساب";
+    adminError.classList.remove("hidden");
+    return;
+  }
+  addGuestForm.reset();
+  loadGuests();
+});
+
+// ---------- حالة الاتصال اللحظي ----------
+function initRealtime() {
+  socket = io();
+  socket.on("connect", () => {
+    statusEl.classList.add("online");
+    statusEl.classList.remove("offline");
+    statusLabel.textContent = "متصل بالشبكة";
+  });
+  socket.on("disconnect", () => {
+    statusEl.classList.remove("online");
+    statusEl.classList.add("offline");
+    statusLabel.textContent = "انقطع الاتصال";
+  });
+  socket.on("files-changed", loadFiles);
+}
+
 // ---------- معلومات الرابط ورمز QR ----------
-fetch("/api/info")
-  .then((r) => r.json())
-  .then(({ url, qr }) => {
+async function loadInfo() {
+  try {
+    const res = await fetch("/api/info");
+    const { url, qr } = await res.json();
     urlEl.textContent = url;
     qrImg.src = qr;
-  })
-  .catch(() => {
+  } catch (e) {
     urlEl.textContent = "تعذر تحميل الرابط";
-  });
+  }
+}
 
 copyBtn.addEventListener("click", async () => {
   try {
@@ -63,14 +180,14 @@ function formatTime(ms) {
 }
 
 const FILE_TYPES = {
-  image: { ext: ["jpg", "jpeg", "png", "gif", "webp", "svg", "heic", "bmp"], cls: "ft-image" },
-  pdf: { ext: ["pdf"], cls: "ft-pdf" },
-  word: { ext: ["doc", "docx"], cls: "ft-word" },
-  excel: { ext: ["xls", "xlsx", "csv"], cls: "ft-excel" },
-  powerpoint: { ext: ["ppt", "pptx"], cls: "ft-ppt" },
-  archive: { ext: ["zip", "rar", "7z", "tar", "gz"], cls: "ft-archive" },
-  video: { ext: ["mp4", "mov", "avi", "mkv"], cls: "ft-video" },
-  audio: { ext: ["mp3", "wav", "m4a", "ogg"], cls: "ft-audio" },
+  image: { ext: ["jpg", "jpeg", "png", "gif", "webp", "svg", "heic", "bmp"] },
+  pdf: { ext: ["pdf"] },
+  word: { ext: ["doc", "docx"] },
+  excel: { ext: ["xls", "xlsx", "csv"] },
+  powerpoint: { ext: ["ppt", "pptx"] },
+  archive: { ext: ["zip", "rar", "7z", "tar", "gz"] },
+  video: { ext: ["mp4", "mov", "avi", "mkv"] },
+  audio: { ext: ["mp3", "wav", "m4a", "ogg"] },
 };
 
 function getFileKind(name) {
@@ -93,6 +210,53 @@ const ICONS = {
   other: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/><path d="M14 2v5h5" stroke="currentColor" stroke-width="1.6"/></svg>`,
 };
 
+async function loadFiles() {
+  try {
+    const res = await fetch("/api/files");
+    if (res.status === 401) return; // انتهت الجلسة
+    const files = await res.json();
+    renderFiles(files);
+  } catch (e) {}
+}
+
+const PREVIEWABLE_EXT = ["jpg","jpeg","png","gif","webp","svg","bmp","pdf","mp4","mov","webm","mp3","wav","ogg","m4a","txt","csv","json","md","log"];
+const previewModal = document.getElementById("preview-modal");
+const previewBody = document.getElementById("preview-body");
+const previewName = document.getElementById("preview-name");
+const previewDownload = document.getElementById("preview-download");
+const previewClose = document.getElementById("preview-close");
+
+function openPreview(f) {
+  const ext = f.name.split(".").pop().toLowerCase();
+  const url = `/view/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.storedName)}`;
+  previewName.textContent = f.name;
+  previewDownload.href = `/download/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.storedName)}`;
+  previewBody.innerHTML = "";
+
+  if (["jpg","jpeg","png","gif","webp","svg","bmp"].includes(ext)) {
+    previewBody.innerHTML = `<img src="${url}" alt="${escapeHtml(f.name)}" />`;
+  } else if (ext === "pdf") {
+    previewBody.innerHTML = `<iframe src="${url}" title="${escapeHtml(f.name)}"></iframe>`;
+  } else if (["mp4","mov","webm"].includes(ext)) {
+    previewBody.innerHTML = `<video src="${url}" controls autoplay></video>`;
+  } else if (["mp3","wav","ogg","m4a"].includes(ext)) {
+    previewBody.innerHTML = `<audio src="${url}" controls autoplay></audio>`;
+  } else if (["txt","csv","json","md","log"].includes(ext)) {
+    previewBody.innerHTML = `<pre class="preview-text">جاري التحميل…</pre>`;
+    fetch(url).then((r) => r.text()).then((text) => {
+      previewBody.querySelector(".preview-text").textContent = text;
+    });
+  }
+  previewModal.classList.remove("hidden");
+}
+
+function closePreview() {
+  previewModal.classList.add("hidden");
+  previewBody.innerHTML = "";
+}
+previewClose.addEventListener("click", closePreview);
+previewModal.querySelector(".preview-backdrop").addEventListener("click", closePreview);
+
 function renderFiles(files) {
   filesCount.textContent = files.length;
   filesList.innerHTML = "";
@@ -105,20 +269,32 @@ function renderFiles(files) {
 
     const iconMarkup =
       kind === "image"
-        ? `<img class="file-thumb" src="/uploads/${encodeURIComponent(f.storedName)}" alt="" loading="lazy" />`
+        ? `<img class="file-thumb" src="/view/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.storedName)}" alt="" loading="lazy" />`
         : ICONS[kind];
+
+    const ownerBadge =
+      currentUser.role === "admin" ? `<span class="owner-badge">${escapeHtml(f.owner)}</span>` : "";
+
+    const ext = f.name.split(".").pop().toLowerCase();
+    const canPreview = PREVIEWABLE_EXT.includes(ext);
+    const previewBtn = canPreview
+      ? `<button class="preview-trigger" title="معاينة" aria-label="معاينة ${escapeHtml(f.name)}" data-owner="${f.owner}" data-name="${f.storedName}" data-fname="${escapeHtml(f.name)}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>`
+      : "";
 
     li.innerHTML = `
       <div class="file-icon ft-${kind}">${iconMarkup}</div>
       <div class="file-meta">
-        <p class="file-name">${escapeHtml(f.name)}</p>
+        <p class="file-name">${escapeHtml(f.name)}${ownerBadge}</p>
         <p class="file-sub">${formatSize(f.size)} · ${formatTime(f.uploadedAt)}</p>
       </div>
       <div class="file-actions">
-        <a href="/download/${encodeURIComponent(f.storedName)}" title="تنزيل" aria-label="تنزيل ${escapeHtml(f.name)}">
+        ${previewBtn}
+        <a href="/download/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.storedName)}" title="تنزيل" aria-label="تنزيل ${escapeHtml(f.name)}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0-4-4m4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </a>
-        <button title="حذف" aria-label="حذف ${escapeHtml(f.name)}" data-name="${f.storedName}">
+        <button title="حذف" aria-label="حذف ${escapeHtml(f.name)}" data-owner="${f.owner}" data-name="${f.storedName}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -126,8 +302,13 @@ function renderFiles(files) {
     filesList.appendChild(li);
   });
 
-  filesList.querySelectorAll("button[data-name]").forEach((btn) => {
-    btn.addEventListener("click", () => deleteFile(btn.dataset.name));
+  filesList.querySelectorAll(".preview-trigger").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openPreview({ owner: btn.dataset.owner, storedName: btn.dataset.name, name: btn.dataset.fname });
+    });
+  });
+  filesList.querySelectorAll(".file-actions > button:not(.preview-trigger)").forEach((btn) => {
+    btn.addEventListener("click", () => deleteFile(btn.dataset.owner, btn.dataset.name));
   });
 }
 
@@ -137,11 +318,9 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-function deleteFile(storedName) {
-  fetch(`/api/files/${encodeURIComponent(storedName)}`, { method: "DELETE" });
+function deleteFile(owner, storedName) {
+  fetch(`/api/files/${encodeURIComponent(owner)}/${encodeURIComponent(storedName)}`, { method: "DELETE" });
 }
-
-socket.on("files-updated", renderFiles);
 
 // ---------- الرفع ----------
 function uploadFiles(fileListLike) {
@@ -177,7 +356,7 @@ function uploadFiles(fileListLike) {
   };
   xhr.onerror = () => {
     progressWrap.classList.add("hidden");
-    alert("حدث خطأ أثناء الرفع، تأكد من الاتصال بالشبكة نفسها.");
+    alert("حدث خطأ أثناء الرفع، تأكد من اتصالك بالإنترنت.");
   };
 
   xhr.send(formData);
@@ -202,3 +381,5 @@ dropzone.addEventListener("drop", (e) => {
   e.preventDefault();
   uploadFiles(e.dataTransfer.files);
 });
+
+checkSession();
