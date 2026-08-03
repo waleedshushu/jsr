@@ -1,0 +1,15 @@
+{
+  "name": "jisr-file-transfer",
+  "version": "1.0.0",
+  "description": "تطبيق ويب محلي لنقل الملفات بسهولة بين الجوال والكمبيوتر عبر نفس شبكة الواي فاي",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^2.0.1",
+    "socket.io": "^4.7.5",
+    "qrcode": "^1.5.3"
+  }
+}
