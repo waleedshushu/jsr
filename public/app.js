@@ -72,6 +72,7 @@ function updateClock() {
   clockTimeEl.textContent = new Intl.DateTimeFormat("ar", {
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
   }).format(now);
   clockGregEl.textContent = new Intl.DateTimeFormat("ar-u-ca-gregory", {
     day: "numeric",
@@ -85,7 +86,7 @@ function updateClock() {
   }).format(now) + " هـ";
 }
 updateClock();
-setInterval(updateClock, 30000);
+setInterval(updateClock, 1000);
 
 // ---------- المصادقة ----------
 async function checkSession() {
@@ -105,11 +106,12 @@ loginForm.addEventListener("submit", async (e) => {
   loginError.classList.add("hidden");
   const username = document.getElementById("login-username").value.trim();
   const password = document.getElementById("login-password").value;
+  const remember = document.getElementById("remember-me").checked;
   try {
     const res = await fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, remember }),
     });
     const data = await res.json();
     if (!data.ok) {

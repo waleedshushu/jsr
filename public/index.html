@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>جِسر — نقل الملفات بين الجوال والكمبيوتر</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -36,9 +37,12 @@
         </button>
       </div>
       <p id="login-error" class="login-error hidden"></p>
+      <label class="remember-row">
+        <input type="checkbox" id="remember-me" checked />
+        <span>تذكرني (يبقيني مسجّل دخول)</span>
+      </label>
       <button type="submit" class="primary-btn">دخول</button>
       <p class="forgot-note">نسيت كلمة المرور؟ تواصل مع الأدمن لإعادة تعيينها من "إدارة الضيوف".</p>
-      <p class="sleep-note">💤 إذا كان الموقع بدون استخدام لفترة، أول تحميل قد يأخذ حتى 50 ثانية لحين يصحى السيرفر.</p>
     </form>
   </div>
 
@@ -107,7 +111,7 @@
 
         <p class="eyebrow">الوصول من الجوال</p>
         <h2>افتح نفس الرابط على جوالك</h2>
-        <p class="lead">امسح رمز QR بكاميرا الجوال — بأي اتصال إنترنت، بدون شرط الشبكة نفسها — وبتلقى ملفك جاهزًا للتنزيل.</p>
+        <p class="lead">امسح رمز QR بكاميرا الجوال وبتلقى ملفك جاهزًا للتنزيل.</p>
         <code id="local-url" class="hidden"></code>
       </div>
 
