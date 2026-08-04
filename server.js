@@ -7,6 +7,7 @@ const crypto = require("crypto");
 const multer = require("multer");
 const QRCode = require("qrcode");
 const session = require("express-session");
+const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const { Server } = require("socket.io");
 
@@ -14,6 +15,7 @@ const storage = require("./lib/storage");
 const users = require("./lib/users");
 const activity = require("./lib/activity");
 const share = require("./lib/share");
+const rememberTokens = require("./lib/rememberTokens");
 
 const PORT = process.env.PORT || 3000;
 const MAX_FILE_MB = parseInt(process.env.MAX_FILE_MB || "200", 10);
@@ -26,6 +28,7 @@ const io = new Server(server);
 
 app.set("trust proxy", 1);
 app.use(express.json());
+app.use(cookieParser());
 app.use(
   session({
     secret: SESSION_SECRET,
@@ -38,6 +41,26 @@ app.use(
     },
   })
 );
+
+const COOKIE_OPTS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  maxAge: rememberTokens.TTL_MS,
+};
+
+// لو ما فيه جلسة نشطة (مثلاً بعد إعادة تشغيل السيرفر المجاني)، حاول استرجاع الدخول من كوكي "تذكرني"
+app.use(async (req, res, next) => {
+  if (!req.session.user && req.cookies && req.cookies.remember_token) {
+    const username = await rememberTokens.resolveToken(req.cookies.remember_token);
+    if (username) {
+      const info = await users.getUserInfo(username);
+      if (info) req.session.user = info;
+    }
+  }
+  next();
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 const loginLimiter = rateLimit({
@@ -112,16 +135,24 @@ async function broadcastRefresh() {
 
 // ---------- المصادقة ----------
 app.post("/api/login", loginLimiter, async (req, res) => {
-  const { username, password } = req.body || {};
+  const { username, password, remember } = req.body || {};
   if (!username || !password) return res.status(400).json({ ok: false, error: "أدخل اسم المستخدم وكلمة المرور" });
   const user = await users.verifyLogin(username, password);
   if (!user) return res.status(401).json({ ok: false, error: "بيانات الدخول غير صحيحة" });
   req.session.user = user;
+  if (remember) {
+    const token = await rememberTokens.createToken(user.username);
+    res.cookie("remember_token", token, COOKIE_OPTS);
+  }
   await activity.log("login", user.username);
   res.json({ ok: true, user });
 });
 
-app.post("/api/logout", (req, res) => {
+app.post("/api/logout", async (req, res) => {
+  if (req.cookies && req.cookies.remember_token) {
+    await rememberTokens.revokeToken(req.cookies.remember_token);
+    res.clearCookie("remember_token");
+  }
   req.session.destroy(() => res.json({ ok: true }));
 });
 
