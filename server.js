@@ -7,13 +7,17 @@ const crypto = require("crypto");
 const multer = require("multer");
 const QRCode = require("qrcode");
 const session = require("express-session");
+const rateLimit = require("express-rate-limit");
 const { Server } = require("socket.io");
 
 const storage = require("./lib/storage");
 const users = require("./lib/users");
+const activity = require("./lib/activity");
+const share = require("./lib/share");
 
 const PORT = process.env.PORT || 3000;
 const MAX_FILE_MB = parseInt(process.env.MAX_FILE_MB || "200", 10);
+const MAX_USER_MB = parseInt(process.env.MAX_USER_MB || "1024", 10); // حصة كل ضيف (الأدمن بلا حد)
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 
 const app = express();
@@ -35,6 +39,14 @@ app.use(
   })
 );
 app.use(express.static(path.join(__dirname, "public")));
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: "محاولات دخول كثيرة، حاول بعد شوي" },
+});
 
 // ---------- أدوات مساعدة ----------
 function getLocalIP() {
@@ -99,12 +111,13 @@ async function broadcastRefresh() {
 }
 
 // ---------- المصادقة ----------
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", loginLimiter, async (req, res) => {
   const { username, password } = req.body || {};
   if (!username || !password) return res.status(400).json({ ok: false, error: "أدخل اسم المستخدم وكلمة المرور" });
   const user = await users.verifyLogin(username, password);
   if (!user) return res.status(401).json({ ok: false, error: "بيانات الدخول غير صحيحة" });
   req.session.user = user;
+  await activity.log("login", user.username);
   res.json({ ok: true, user });
 });
 
@@ -123,6 +136,7 @@ app.post("/api/change-password", requireAuth, async (req, res) => {
   }
   try {
     await users.changePassword(req.session.user.username, currentPassword, newPassword);
+    await activity.log("change-password", req.session.user.username);
     res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
@@ -134,6 +148,10 @@ app.get("/api/users", requireAdmin, async (req, res) => {
   res.json({ guests: await users.listGuests() });
 });
 
+app.get("/api/activity", requireAdmin, async (req, res) => {
+  res.json({ events: await activity.list(50) });
+});
+
 app.post("/api/users", requireAdmin, async (req, res) => {
   const { username, password } = req.body || {};
   if (!username || !password || password.length < 4) {
@@ -141,6 +159,18 @@ app.post("/api/users", requireAdmin, async (req, res) => {
   }
   try {
     await users.createGuest(username.trim(), password);
+    await activity.log("create-guest", req.session.user.username, username.trim());
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/users/:username/reset-password", requireAdmin, async (req, res) => {
+  const { newPassword } = req.body || {};
+  try {
+    await users.resetGuestPassword(req.params.username, newPassword);
+    await activity.log("reset-password", req.session.user.username, req.params.username);
     res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
@@ -153,6 +183,7 @@ app.delete("/api/users/:username", requireAdmin, async (req, res) => {
     // احذف ملفات هذا الضيف أيضًا
     const raw = await storage.listFiles(`users/${req.params.username}/`);
     for (const f of raw) await storage.deleteFile(f.key);
+    await activity.log("delete-guest", req.session.user.username, req.params.username);
     await broadcastRefresh();
     res.json({ ok: true });
   } catch (err) {
@@ -190,13 +221,28 @@ app.post("/api/upload", requireAuth, (req, res) => {
           : "تعذر رفع الملف";
       return res.status(400).json({ ok: false, error: message });
     }
-    const username = req.session.user.username;
+    const { username, role } = req.session.user;
+    const incomingBytes = (req.files || []).reduce((sum, f) => sum + f.size, 0);
+
+    if (role !== "admin") {
+      const existing = await storage.listFiles(`users/${username}/`);
+      const usedBytes = existing.reduce((sum, f) => sum + f.size, 0);
+      const quotaBytes = MAX_USER_MB * 1024 * 1024;
+      if (usedBytes + incomingBytes > quotaBytes) {
+        return res.status(400).json({
+          ok: false,
+          error: `تجاوزت حصتك المسموحة (${MAX_USER_MB} ميجا). احذف ملفات قديمة أو تواصل مع الأدمن.`,
+        });
+      }
+    }
+
     for (const file of req.files || []) {
       const safeName = Buffer.from(file.originalname, "latin1").toString("utf8");
       const unique = Date.now() + "-" + Math.round(Math.random() * 1e6);
       const storedName = `${unique}__${safeName}`;
       await storage.putFile(`users/${username}/${storedName}`, file.buffer);
     }
+    await activity.log("upload", username, `${req.files ? req.files.length : 0} ملف`);
     await broadcastRefresh();
     res.json({ ok: true, count: req.files ? req.files.length : 0 });
   });
@@ -246,14 +292,47 @@ app.get("/download/:owner/:storedName", requireAuth, async (req, res) => {
   res.send(buf);
 });
 
+app.get("/api/quota", requireAuth, async (req, res) => {
+  const { username, role } = req.session.user;
+  if (role === "admin") return res.json({ unlimited: true });
+  const existing = await storage.listFiles(`users/${username}/`);
+  const usedBytes = existing.reduce((sum, f) => sum + f.size, 0);
+  res.json({ unlimited: false, usedBytes, quotaBytes: MAX_USER_MB * 1024 * 1024 });
+});
+
 app.delete("/api/files/:owner/:storedName", requireAuth, async (req, res) => {
   const { owner, storedName } = req.params;
   if (req.session.user.role !== "admin" && req.session.user.username !== owner) {
     return res.status(403).json({ ok: false, error: "غير مصرح لك بهذا الملف" });
   }
   await storage.deleteFile(`users/${owner}/${storedName}`);
+  await activity.log("delete-file", req.session.user.username, storedName);
   await broadcastRefresh();
   res.json({ ok: true });
+});
+
+// ---------- روابط مشاركة مؤقتة لملف واحد (بدون تسجيل دخول) ----------
+app.post("/api/files/:owner/:storedName/share", requireAuth, async (req, res) => {
+  const { owner, storedName } = req.params;
+  if (req.session.user.role !== "admin" && req.session.user.username !== owner) {
+    return res.status(403).json({ ok: false, error: "غير مصرح لك بهذا الملف" });
+  }
+  const exists = await storage.getFileBuffer(`users/${owner}/${storedName}`);
+  if (!exists) return res.status(404).json({ ok: false, error: "الملف غير موجود" });
+  const token = await share.createShare(owner, storedName);
+  await activity.log("create-share", req.session.user.username, storedName);
+  res.json({ ok: true, url: `${getPublicUrl(req)}/s/${token}`, expiresInHours: 24 });
+});
+
+app.get("/s/:token", async (req, res) => {
+  const entry = await share.resolveShare(req.params.token);
+  if (!entry) return res.status(404).send("رابط المشاركة غير صالح أو انتهت صلاحيته");
+  const buf = await storage.getFileBuffer(`users/${entry.owner}/${entry.storedName}`);
+  if (!buf) return res.status(404).send("الملف غير موجود");
+  const sepIndex = entry.storedName.indexOf("__");
+  const originalName = sepIndex !== -1 ? entry.storedName.slice(sepIndex + 2) : entry.storedName;
+  res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(originalName)}`);
+  res.send(buf);
 });
 
 // ---------- Socket.io: مجرد إشعار بضرورة إعادة الجلب (كل عميل يجلب حسب صلاحياته) ----------
