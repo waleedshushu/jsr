@@ -515,3 +515,196 @@ footer {
 .owner-group summary .chevron { color: var(--text-faint); transition: transform 0.15s ease; }
 .owner-group[open] summary .chevron { transform: rotate(90deg); }
 .owner-group .owner-files { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Clock widget ---------- */
+.clock-widget {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.clock-time {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--gold);
+  direction: ltr;
+  unicode-bidi: plaintext;
+}
+.clock-date {
+  font-size: 13px;
+  color: var(--text-dim);
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--border);
+}
+.clock-date:first-of-type { border-inline-start: none; padding-inline-start: 0; }
+
+/* ---------- Theme toggle ---------- */
+.theme-toggle { position: relative; }
+
+/* ---------- Light theme ---------- */
+html.light {
+  --bg: #F7F2E7;
+  --bg-raised: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --border: #E3D9C4;
+  --border-soft: rgba(185, 120, 46, 0.22);
+  --text: #2A2420;
+  --text-dim: #6B6155;
+  --text-faint: #9C9184;
+  --gold: #B9782E;
+  --gold-dim: #8A5A20;
+  --cyan: #1E8F82;
+}
+html.light body {
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(185,120,46,0.06), transparent 45%),
+    radial-gradient(circle at 90% 20%, rgba(30,143,130,0.05), transparent 40%);
+}
+html.light .qr-card { box-shadow: none; border-color: var(--border); }
+html.light .preview-body iframe { background: #fff; }
+
+/* ---------- Password visibility toggle ---------- */
+.password-field { position: relative; display: flex; }
+.password-field input { flex: 1; padding-inline-end: 40px; width: 100%; }
+.password-field .pw-toggle {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  border-radius: 6px;
+}
+.password-field .pw-toggle:hover { color: var(--gold); }
+.add-guest-form .password-field { flex: 1; min-width: 160px; }
+.add-guest-form .password-field input { min-width: 0; }
+
+.forgot-note {
+  font-size: 12px;
+  color: var(--text-faint);
+  text-align: center;
+  margin: 16px 0 0;
+  line-height: 1.6;
+}
+
+/* ---------- Guest row actions / inline reset ---------- */
+.guest-row-actions { display: flex; gap: 6px; }
+.guest-row-actions button {
+  background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+  border-radius: var(--radius-sm); width: 30px; height: 30px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.guest-row-actions .reset-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+.guest-row-actions .delete-btn:hover { color: #D85A30; border-color: #D85A30; }
+.guest-reset-row {
+  display: flex;
+  gap: 8px;
+  padding: 8px 4px 4px;
+}
+.guest-reset-row .reset-pw-input {
+  flex: 1;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.guest-reset-row .reset-pw-input:focus { outline: none; border-color: var(--gold); }
+
+/* ---------- Credit footer ---------- */
+.credit-footer {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-faint);
+  padding: 18px 0 28px;
+  margin: 0;
+}
+
+/* ---------- Login sleep notice ---------- */
+.sleep-note {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  text-align: center;
+  margin: 10px 0 0;
+  line-height: 1.7;
+}
+
+/* ---------- Quota bar ---------- */
+.quota-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.quota-wrap.hidden { display: none; }
+.quota-bar { flex: 1; height: 6px; background: var(--bg-raised); border-radius: 999px; overflow: hidden; }
+.quota-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold)); transition: width 0.2s ease; }
+.quota-fill.quota-fill-warn { background: linear-gradient(90deg, #E8A33D, #D85A30); }
+.quota-label { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-faint); white-space: nowrap; }
+
+/* ---------- Files search ---------- */
+.files-search {
+  width: 100%;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  margin-bottom: 14px;
+}
+.files-search:focus { outline: none; border-color: var(--gold); }
+.files-search::placeholder { color: var(--text-faint); }
+
+/* ---------- Skeleton loading ---------- */
+.files-skeleton { display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }
+.files-skeleton.hidden { display: none; }
+.skeleton-row {
+  height: 62px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-raised) 50%, var(--bg-card) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row { animation: none; }
+}
+
+/* ---------- Empty state extra ---------- */
+.empty-sub { font-size: 12px; color: var(--text-faint); margin-top: 2px !important; }
+
+/* ---------- Guest info (last login) ---------- */
+.guest-info { display: flex; flex-direction: column; gap: 2px; }
+.guest-name { font-weight: 500; }
+.guest-last-login { font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); }
+
+/* ---------- Activity log ---------- */
+.activity-section { padding: 0 0 40px; }
+.activity-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+.activity-row {
+  font-size: 13px;
+  color: var(--text-dim);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.activity-user { color: var(--gold); font-weight: 500; }
+.activity-time {
+  margin-inline-start: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}

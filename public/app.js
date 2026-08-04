@@ -14,10 +14,9 @@ const accountSuccess = document.getElementById("account-success");
 
 const statusEl = document.getElementById("conn-status");
 const statusLabel = document.getElementById("conn-label");
+const dropzone = document.getElementById("dropzone");
 const urlEl = document.getElementById("local-url");
 const qrImg = document.getElementById("qr-img");
-const copyBtn = document.getElementById("copy-btn");
-const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("file-input");
 const filesList = document.getElementById("files-list");
 const emptyState = document.getElementById("empty-state");
@@ -25,9 +24,68 @@ const filesCount = document.getElementById("files-count");
 const progressWrap = document.getElementById("upload-progress-wrap");
 const progressFill = document.getElementById("progress-fill");
 const progressLabel = document.getElementById("progress-label");
+const quotaWrap = document.getElementById("quota-wrap");
+const quotaFill = document.getElementById("quota-fill");
+const quotaLabel = document.getElementById("quota-label");
+const filesSearch = document.getElementById("files-search");
+const filesSkeleton = document.getElementById("files-skeleton");
 
 let currentUser = null;
 let socket = null;
+
+// ---------- إظهار/إخفاء كلمة المرور ----------
+document.querySelectorAll(".pw-toggle").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById(btn.dataset.target);
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    btn.querySelector(".eye-open").classList.toggle("hidden", isHidden);
+    btn.querySelector(".eye-closed").classList.toggle("hidden", !isHidden);
+  });
+});
+
+// ---------- الوضع النهاري/الليلي ----------
+const themeToggleBtn = document.getElementById("theme-toggle");
+const themeIconDark = document.getElementById("theme-icon-dark");
+const themeIconLight = document.getElementById("theme-icon-light");
+
+function applyTheme(theme) {
+  document.documentElement.classList.toggle("light", theme === "light");
+  themeIconDark.classList.toggle("hidden", theme === "light");
+  themeIconLight.classList.toggle("hidden", theme !== "light");
+}
+applyTheme(localStorage.getItem("jisr-theme") || "dark");
+
+themeToggleBtn.addEventListener("click", () => {
+  const next = document.documentElement.classList.contains("light") ? "dark" : "light";
+  applyTheme(next);
+  localStorage.setItem("jisr-theme", next);
+});
+
+// ---------- الساعة والتاريخ (هجري وميلادي) ----------
+const clockTimeEl = document.getElementById("clock-time");
+const clockGregEl = document.getElementById("clock-greg");
+const clockHijriEl = document.getElementById("clock-hijri");
+
+function updateClock() {
+  const now = new Date();
+  clockTimeEl.textContent = new Intl.DateTimeFormat("ar", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(now);
+  clockGregEl.textContent = new Intl.DateTimeFormat("ar-u-ca-gregory", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(now);
+  clockHijriEl.textContent = new Intl.DateTimeFormat("ar-u-ca-islamic-umalqura", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(now) + " هـ";
+}
+updateClock();
+setInterval(updateClock, 30000);
 
 // ---------- المصادقة ----------
 async function checkSession() {
@@ -79,10 +137,14 @@ function enterApp() {
   appRoot.classList.remove("hidden");
   userLabel.textContent = `${currentUser.username}${currentUser.role === "admin" ? " (أدمن)" : ""}`;
   navAdmin.classList.toggle("hidden", currentUser.role !== "admin");
-  if (currentUser.role === "admin") loadGuests();
+  if (currentUser.role === "admin") {
+    loadGuests();
+    loadActivity();
+  }
   initRealtime();
   loadFiles();
   loadInfo();
+  loadQuota();
 }
 
 // ---------- التنقل بين الأقسام (القائمة الجانبية) ----------
@@ -95,6 +157,10 @@ const views = {
 function switchView(name) {
   Object.entries(views).forEach(([key, el]) => el.classList.toggle("hidden", key !== name));
   navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.view === name));
+  if (name === "admin" && currentUser.role === "admin") {
+    loadGuests();
+    loadActivity();
+  }
 }
 navItems.forEach((btn) => {
   btn.addEventListener("click", () => switchView(btn.dataset.view));
@@ -123,20 +189,65 @@ changePasswordForm.addEventListener("submit", async (e) => {
 });
 
 // ---------- لوحة الأدمن ----------
+let resetOpenFor = null;
+
 async function loadGuests() {
   const res = await fetch("/api/users");
   const data = await res.json();
   guestsList.innerHTML = "";
-  (data.guests || []).forEach((username) => {
+  (data.guests || []).forEach((guest) => {
+    const username = guest.username;
+    const lastLoginText = guest.lastLogin ? `آخر دخول: ${formatTime(guest.lastLogin)}` : "لم يسجّل دخول بعد";
     const li = document.createElement("li");
     li.className = "guest-row";
-    li.innerHTML = `<span>${escapeHtml(username)}</span>
-      <button data-username="${username}" aria-label="حذف ${escapeHtml(username)}" title="حذف الحساب">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>`;
+    li.innerHTML = `<span class="guest-info"><span class="guest-name">${escapeHtml(username)}</span><span class="guest-last-login">${lastLoginText}</span></span>
+      <div class="guest-row-actions">
+        <button class="reset-btn" data-username="${username}" aria-label="إعادة تعيين كلمة مرور ${escapeHtml(username)}" title="إعادة تعيين كلمة المرور">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 7a4 4 0 1 0-3.9 5H4v3h2v3h3v-3h2.1A4 4 0 0 0 15 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="7" r="1" fill="currentColor"/></svg>
+        </button>
+        <button class="delete-btn" data-username="${username}" aria-label="حذف ${escapeHtml(username)}" title="حذف الحساب">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>`;
     guestsList.appendChild(li);
+
+    if (resetOpenFor === username) {
+      const formLi = document.createElement("li");
+      formLi.className = "guest-reset-row";
+      formLi.innerHTML = `
+        <input type="text" class="reset-pw-input" placeholder="كلمة مرور جديدة لـ ${escapeHtml(username)}" minlength="4" />
+        <button class="primary-btn small confirm-reset-btn">تأكيد</button>
+      `;
+      guestsList.appendChild(formLi);
+      formLi.querySelector(".confirm-reset-btn").addEventListener("click", async () => {
+        const newPassword = formLi.querySelector(".reset-pw-input").value;
+        if (!newPassword || newPassword.length < 4) {
+          alert("كلمة المرور يجب ألا تقل عن 4 أحرف");
+          return;
+        }
+        const r = await fetch(`/api/users/${encodeURIComponent(username)}/reset-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ newPassword }),
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          alert(d.error || "تعذر إعادة تعيين كلمة المرور");
+          return;
+        }
+        resetOpenFor = null;
+        loadGuests();
+      });
+    }
   });
-  guestsList.querySelectorAll("button[data-username]").forEach((btn) => {
+
+  guestsList.querySelectorAll(".reset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      resetOpenFor = resetOpenFor === btn.dataset.username ? null : btn.dataset.username;
+      loadGuests();
+    });
+  });
+  guestsList.querySelectorAll(".delete-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (!confirm(`حذف حساب "${btn.dataset.username}" وكل ملفاته؟`)) return;
       await fetch(`/api/users/${encodeURIComponent(btn.dataset.username)}`, { method: "DELETE" });
@@ -165,6 +276,31 @@ addGuestForm.addEventListener("submit", async (e) => {
   loadGuests();
 });
 
+const activityList = document.getElementById("activity-list");
+const ACTIVITY_LABELS = {
+  login: "سجّل دخول",
+  "change-password": "غيّر كلمة مروره",
+  "create-guest": "أنشأ حساب ضيف",
+  "reset-password": "أعاد تعيين كلمة مرور",
+  "delete-guest": "حذف حساب ضيف",
+  upload: "رفع",
+  "delete-file": "حذف ملف",
+  "create-share": "أنشأ رابط مشاركة لـ",
+};
+
+async function loadActivity() {
+  if (!activityList) return;
+  const res = await fetch("/api/activity");
+  const data = await res.json();
+  activityList.innerHTML = (data.events || [])
+    .map((e) => {
+      const label = ACTIVITY_LABELS[e.type] || e.type;
+      const detail = e.detail ? ` — ${escapeHtml(e.detail)}` : "";
+      return `<li class="activity-row"><span class="activity-user">${escapeHtml(e.username)}</span> ${label}${detail}<span class="activity-time">${formatTime(e.at)}</span></li>`;
+    })
+    .join("");
+}
+
 // ---------- حالة الاتصال اللحظي ----------
 function initRealtime() {
   socket = io();
@@ -178,7 +314,10 @@ function initRealtime() {
     statusEl.classList.add("offline");
     statusLabel.textContent = "انقطع الاتصال";
   });
-  socket.on("files-changed", loadFiles);
+  socket.on("files-changed", () => {
+    loadFiles();
+    loadQuota();
+  });
 }
 
 // ---------- معلومات الرابط ورمز QR ----------
@@ -193,13 +332,22 @@ async function loadInfo() {
   }
 }
 
-copyBtn.addEventListener("click", async () => {
+// ---------- حصة التخزين ----------
+async function loadQuota() {
   try {
-    await navigator.clipboard.writeText(urlEl.textContent);
-    copyBtn.title = "تم النسخ!";
-    setTimeout(() => (copyBtn.title = "نسخ الرابط"), 1500);
+    const res = await fetch("/api/quota");
+    const data = await res.json();
+    if (data.unlimited) {
+      quotaWrap.classList.add("hidden");
+      return;
+    }
+    quotaWrap.classList.remove("hidden");
+    const pct = Math.min(100, Math.round((data.usedBytes / data.quotaBytes) * 100));
+    quotaFill.style.width = pct + "%";
+    quotaFill.classList.toggle("quota-fill-warn", pct >= 90);
+    quotaLabel.textContent = `${formatSize(data.usedBytes)} من ${formatSize(data.quotaBytes)}`;
   } catch (e) {}
-});
+}
 
 // ---------- قائمة الملفات ----------
 function formatSize(bytes) {
@@ -250,14 +398,33 @@ const ICONS = {
   other: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/><path d="M14 2v5h5" stroke="currentColor" stroke-width="1.6"/></svg>`,
 };
 
+let lastFiles = [];
+let filesLoadedOnce = false;
+
 async function loadFiles() {
+  if (!filesLoadedOnce) filesSkeleton.classList.remove("hidden");
   try {
     const res = await fetch("/api/files");
     if (res.status === 401) return; // انتهت الجلسة
     const files = await res.json();
-    renderFiles(files);
-  } catch (e) {}
+    lastFiles = files;
+    renderFiles(filterFiles(files));
+  } catch (e) {
+  } finally {
+    filesLoadedOnce = true;
+    filesSkeleton.classList.add("hidden");
+  }
 }
+
+function filterFiles(files) {
+  const q = filesSearch.value.trim().toLowerCase();
+  if (!q) return files;
+  return files.filter((f) => f.name.toLowerCase().includes(q));
+}
+
+filesSearch.addEventListener("input", () => {
+  renderFiles(filterFiles(lastFiles));
+});
 
 const PREVIEWABLE_EXT = ["jpg","jpeg","png","gif","webp","svg","bmp","pdf","mp4","mov","webm","mp3","wav","ogg","m4a","txt","csv","json","md","log"];
 const previewModal = document.getElementById("preview-modal");
@@ -315,6 +482,10 @@ function fileRowHtml(f) {
       </button>`
     : "";
 
+  const shareBtn = `<button class="share-trigger" title="مشاركة رابط مؤقت" aria-label="مشاركة ${escapeHtml(f.name)}" data-owner="${f.owner}" data-name="${f.storedName}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="6" cy="12" r="2.4" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="6" r="2.4" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="18" r="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>`;
+
   return `
     <div class="file-row">
       <div class="file-icon ft-${kind}">${iconMarkup}</div>
@@ -324,6 +495,7 @@ function fileRowHtml(f) {
       </div>
       <div class="file-actions">
         ${previewBtn}
+        ${shareBtn}
         <a href="/download/${encodeURIComponent(f.owner)}/${encodeURIComponent(f.storedName)}" title="تنزيل" aria-label="تنزيل ${escapeHtml(f.name)}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0-4-4m4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </a>
@@ -333,6 +505,23 @@ function fileRowHtml(f) {
       </div>
     </div>
   `;
+}
+
+async function handleShare(owner, storedName) {
+  const res = await fetch(`/api/files/${encodeURIComponent(owner)}/${encodeURIComponent(storedName)}/share`, {
+    method: "POST",
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    alert(data.error || "تعذر إنشاء رابط المشاركة");
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(data.url);
+    alert(`تم نسخ رابط المشاركة (صالح ${data.expiresInHours} ساعة، لا يحتاج تسجيل دخول):\n${data.url}`);
+  } catch (e) {
+    prompt(`رابط المشاركة (صالح ${data.expiresInHours} ساعة):`, data.url);
+  }
 }
 
 function renderFiles(files) {
@@ -372,7 +561,10 @@ function renderFiles(files) {
       openPreview({ owner: btn.dataset.owner, storedName: btn.dataset.name, name: btn.dataset.fname });
     });
   });
-  filesList.querySelectorAll(".file-actions > button:not(.preview-trigger)").forEach((btn) => {
+  filesList.querySelectorAll(".share-trigger").forEach((btn) => {
+    btn.addEventListener("click", () => handleShare(btn.dataset.owner, btn.dataset.name));
+  });
+  filesList.querySelectorAll(".file-actions > button:not(.preview-trigger):not(.share-trigger)").forEach((btn) => {
     btn.addEventListener("click", () => deleteFile(btn.dataset.owner, btn.dataset.name));
   });
 }
