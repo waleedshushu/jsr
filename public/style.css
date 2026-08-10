@@ -177,6 +177,19 @@ main {
 }
 .dz-title { font-size: 16px; color: var(--text); margin: 0 0 6px; font-weight: 500; }
 .dz-sub { font-size: 13px; margin: 0; color: var(--text-faint); }
+.paste-btn {
+  margin-top: 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.paste-btn:hover { color: var(--gold); border-color: var(--gold); }
 
 .progress-wrap { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
 .progress-wrap.hidden { display: none; }

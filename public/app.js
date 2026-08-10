@@ -624,6 +624,31 @@ function uploadFiles(fileListLike) {
 dropzone.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => uploadFiles(fileInput.files));
 
+const pasteBtn = document.getElementById("paste-btn");
+pasteBtn.addEventListener("click", async (e) => {
+  e.stopPropagation();
+  try {
+    const clipboardItems = await navigator.clipboard.read();
+    const files = [];
+    for (const item of clipboardItems) {
+      for (const type of item.types) {
+        if (type.startsWith("image/")) {
+          const blob = await item.getType(type);
+          const ext = type.split("/")[1] || "png";
+          files.push(new File([blob], `pasted-${Date.now()}.${ext}`, { type }));
+        }
+      }
+    }
+    if (files.length === 0) {
+      alert("ما فيه صورة منسوخة بالحافظة حاليًا.");
+      return;
+    }
+    uploadFiles(files);
+  } catch (err) {
+    alert('متصفحك ما يدعم هذا الزر مباشرة. انسخ الصورة، ثم اضغط مطولًا داخل مربع الرفع واختر "لصق" من القائمة.');
+  }
+});
+
 ["dragover", "dragenter"].forEach((evt) =>
   dropzone.addEventListener(evt, (e) => {
     e.preventDefault();
@@ -639,6 +664,24 @@ fileInput.addEventListener("change", () => uploadFiles(fileInput.files));
 dropzone.addEventListener("drop", (e) => {
   e.preventDefault();
   uploadFiles(e.dataTransfer.files);
+});
+
+// ---------- لصق صورة من الحافظة مباشرة (بدون حفظها كملف أولاً) ----------
+document.addEventListener("paste", (e) => {
+  if (!currentUser || views.home.classList.contains("hidden")) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  const pastedFiles = [];
+  for (const item of items) {
+    if (item.kind === "file") {
+      const file = item.getAsFile();
+      if (file) pastedFiles.push(file);
+    }
+  }
+  if (pastedFiles.length > 0) {
+    e.preventDefault();
+    uploadFiles(pastedFiles);
+  }
 });
 
 checkSession();

@@ -129,9 +129,10 @@
       </div>
       <div id="dropzone" class="dropzone">
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M12 16V4M12 4l-4 4M12 4l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <p class="dz-title">اسحب الملفات هنا أو اضغط للاختيار</p>
+        <p class="dz-title">اسحب الملفات هنا، اضغط للاختيار، أو الصق (Ctrl+V)</p>
         <p class="dz-sub">صور، PDF، ملفات وورد وإكسل، وأي نوع ملف آخر — تظهر فورًا عند أي جهاز يفتح نفس الرابط</p>
         <input type="file" id="file-input" multiple hidden />
+        <button type="button" id="paste-btn" class="paste-btn">📋 لصق من الحافظة</button>
       </div>
       <div id="upload-progress-wrap" class="progress-wrap hidden">
         <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
