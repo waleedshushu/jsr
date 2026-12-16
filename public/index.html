@@ -2,244 +2,387 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>جِسر — نقل الملفات بين الجوال والكمبيوتر</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#FBF8F2" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="جِسر" />
+<title>جِسر — نقل الملفات</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css" />
+<link rel="icon" href="/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css?v=3" />
+<link rel="stylesheet" href="/style.css?v=4" />
+<script>try{if(localStorage.getItem("jisr-theme2")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
 </head>
 <body>
 
-  <div class="noise-layer" aria-hidden="true"></div>
+<!-- ===== أيقونات (تُستخدم عبر <use>) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="8" y1="12" x2="56" y2="52"><stop offset="0" stop-color="#F6C85A"/><stop offset="1" stop-color="#D4862A"/></linearGradient>
+    <linearGradient id="jg" gradientUnits="userSpaceOnUse" x1="235" y1="285" x2="1015" y2="670"><stop offset="0" stop-color="#F0BF57"/><stop offset="1" stop-color="#CC8F2C"/></linearGradient>
+    <linearGradient id="lg-gd" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="240" y2="120"><stop offset="0" stop-color="#FFD66B"/><stop offset=".5" stop-color="#F0A93B"/><stop offset="1" stop-color="#D9822B"/></linearGradient>
+    <linearGradient id="lg-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98A4B"/><stop offset="1" stop-color="#8A552A"/></linearGradient>
+    <linearGradient id="lg-pst" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9A6232"/><stop offset=".5" stop-color="#C98A4B"/><stop offset="1" stop-color="#8A552A"/></linearGradient>
+  </defs>
+  <style>.lg-rib{fill:none;stroke:url(#lg-gd);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}.lg-hl{fill:none;stroke:#FFF3C4;stroke-opacity:.45;stroke-width:2.4;stroke-linecap:round}.lg-rope{fill:none;stroke:#E2AE5A;stroke-width:2.2;stroke-linecap:round}.lg-thin{stroke-width:1.6;stroke:#B9803F}.lg-sus{stroke:#E2AE5A;stroke-width:1.3}
+.lg-mark .lg-rope{stroke-width:2}.lg-mark .lg-sus{stroke-width:1.1}</style>
+  <symbol id="wordmark" viewBox="-122 -616 2536 974"><path d="M428 0V11Q428 83 395.5 139.5Q363 196 304.5 228.5Q246 261 168 261Q122 261 73.5 247.0Q25 233 -32 195L35 53Q64 69 91.0 78.0Q118 87 140 87Q182 87 209.0 60.0Q236 33 236 -4V-502H428V-148H562Q567 -148 567 -144V-5Q567 0 562 0ZM1749 0Q1744 0 1744 -5V-144Q1744 -148 1749 -148H2128Q2111 -166 2099.5 -195.5Q2088 -225 2080 -258Q2071 -300 2053.5 -323.0Q2036 -346 2012.5 -355.0Q1989 -364 1961 -364Q1931 -364 1899.0 -354.5Q1867 -345 1836 -327L1784 -467Q1830 -488 1888.5 -507.0Q1947 -526 2017 -526Q2036 -526 2054.5 -524.0Q2073 -522 2095 -517Q2160 -501 2201.0 -450.5Q2242 -400 2259 -317Q2267 -281 2277.0 -248.0Q2287 -215 2299.0 -189.5Q2311 -164 2324 -149V0Z" fill="currentColor"/><path d="M517 -74.0 L547 -74.0 Q1155.5 -222.0 1764 -74.0 L1794 -74.0" fill="none" stroke="currentColor" stroke-width="151" stroke-linejoin="round"/><rect x="834" y="-310" width="81" height="163" fill="currentColor"/><rect x="1115" y="-326" width="81" height="163" fill="currentColor"/><rect x="1396" y="-310" width="81" height="163" fill="currentColor"/><path d="M1998 268Q1964 268 1944.0 246.0Q1924 224 1924 187Q1924 151 1942.5 128.5Q1961 106 1998 106Q2033 106 2052.0 127.0Q2071 148 2071 187Q2071 225 2051.0 246.5Q2031 268 1998 268Z" fill="var(--dot,#14B8A6)"/></symbol>
+  <symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#17324A"/>
+<mask id="ica"><rect width="512" height="512" fill="#fff"/><path d="M168 320 L168 292 A88 50 0 0 1 344 292 L344 320Z" fill="#000"/></mask>
+<rect x="96" y="216" width="320" height="76" rx="18" fill="#F3B23F" mask="url(#ica)"/>
+<circle cx="256" cy="352" r="28" fill="#2DD4BF"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9a1 1 0 0 0 1 1h3.5v-5h3v5H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 19c.7-3 3.2-5 6.5-5s5.8 2 6.5 5M15.5 14c2.6.3 4.6 2 5.2 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.5" cy="8.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M6.6 6.7C4 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1.1M17.5 17.6C20 16 22 12 22 12s-1.1-2.4-3.2-4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M14 5l5 5-5 5M19 10H8a4 4 0 0 0-4 4v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5Z M15 20v-4h4M8 9h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2 6 6M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2ZM14 18h2M18 14h2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 4v1m0 2v1m0 2v1m-1 2h2v3h-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.1-8 9-4.6-.9-8-4.5-8-9V6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-fp" viewBox="0 0 24 24"><path d="M7 4.5A9 9 0 0 1 20.5 12M4 9a9 9 0 0 0-.5 3M12 7a5 5 0 0 1 5 5v1M7 12a5 5 0 0 1 1.5-3.6M12 11v2a8 8 0 0 1-2 5.5M16.5 16a12 12 0 0 1-1.5 4M8 15.5a11 11 0 0 1-1.5 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
 
-  <!-- شاشة تسجيل الدخول -->
-  <div id="login-screen" class="login-screen">
-    <form id="login-form" class="login-card">
-      <div class="brand-mark login-mark">
-        <svg width="26" height="26" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="7" cy="15" r="4.5" stroke="currentColor" stroke-width="2"/>
-          <circle cx="23" cy="15" r="4.5" stroke="currentColor" stroke-width="2"/>
-          <path d="M11.5 15H18.5" stroke="currentColor" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <h2>تسجيل الدخول إلى جِسر</h2>
-      <p class="login-sub">أدخل بيانات حسابك للوصول إلى ملفاتك</p>
-      <label>اسم المستخدم</label>
-      <input type="text" id="login-username" autocomplete="username" required />
-      <label>كلمة المرور</label>
-      <div class="password-field">
-        <input type="password" id="login-password" autocomplete="current-password" required />
-        <button type="button" class="pw-toggle" data-target="login-password" aria-label="إظهار/إخفاء كلمة المرور">
-          <svg class="eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
-          <svg class="eye-closed hidden" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M6.6 6.7C4 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1.1M17.5 17.6C20 16 22 12 22 12s-1.1-2.4-3.2-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
-      </div>
-      <p id="login-error" class="login-error hidden"></p>
-      <label class="remember-row">
-        <input type="checkbox" id="remember-me" checked />
-        <span>تذكرني (يبقيني مسجّل دخول)</span>
-      </label>
-      <button type="submit" class="primary-btn">دخول</button>
-      <p class="forgot-note">نسيت كلمة المرور؟ تواصل مع الأدمن.</p>
-    </form>
-  </div>
-
-  <div id="app-root" class="hidden">
-
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">
-        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="7" cy="15" r="4.5" stroke="currentColor" stroke-width="2"/>
-          <circle cx="23" cy="15" r="4.5" stroke="currentColor" stroke-width="2"/>
-          <path d="M11.5 15H18.5" stroke="currentColor" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/>
-        </svg>
-      </span>
-      <div class="brand-text">
-        <h1>جِسر</h1>
-      </div>
+<!-- ===== شاشة الدخول ===== -->
+<div id="login-screen" class="login-screen hidden">
+  <aside class="login-hero" aria-hidden="true">
+    <div class="hero-sky"></div>
+    <svg class="login-wordmark" viewBox="0 0 2536 974"><use href="#wordmark"/></svg>
+    <p class="hero-line">جسر بين أجهزتك</p>
+    <ul class="hero-points">
+      <li><svg><use href="#i-upload"/></svg>ارفع من الجوال، ونزّل من الكمبيوتر</li>
+      <li><svg><use href="#i-fp"/></svg>بصمة لكل ملف تضمن وصوله كاملًا</li>
+      <li><svg><use href="#i-clock"/></svg>حذف تلقائي للملفات الحساسة</li>
+    </ul>
+    <svg class="hero-waves" viewBox="0 0 600 120" preserveAspectRatio="none"><path d="M0 70 C 120 30, 220 110, 340 70 S 520 40, 600 70 V120 H0Z" fill="rgba(63,208,194,.16)"/><path d="M0 90 C 140 60, 260 120, 380 88 S 540 70, 600 92 V120 H0Z" fill="rgba(63,208,194,.22)"/></svg>
+  </aside>
+  <form id="login-form" class="login-card">
+    <svg class="login-mobile-mark" viewBox="0 0 2536 974" aria-hidden="true"><use href="#wordmark"/></svg>
+    <h1 class="login-title">أهلًا بعودتك</h1>
+    <p class="login-sub">سجّل دخولك للوصول إلى ملفاتك</p>
+    <label for="login-username">اسم المستخدم</label>
+    <input type="text" id="login-username" autocomplete="username" required autofocus />
+    <label for="login-password">كلمة المرور</label>
+    <div class="password-field">
+      <input type="password" id="login-password" autocomplete="current-password" required />
+      <button type="button" class="pw-toggle" data-target="login-password" aria-label="إظهار أو إخفاء كلمة المرور"><svg><use href="#i-eye"/></svg></button>
     </div>
+    <p id="login-error" class="form-error hidden" role="alert"></p>
+    <label class="remember-row"><input type="checkbox" id="remember-me" checked /><span>تذكرني على هذا الجهاز</span></label>
+    <button type="submit" class="primary-btn" id="login-btn">دخول</button>
+    <p class="forgot-note">نسيت كلمة المرور؟ تواصل مع الأدمن.</p>
+  </form>
+</div>
+
+<!-- ===== التطبيق ===== -->
+<div id="app-root" class="hidden">
+  <header class="topbar">
+    <a class="brand" href="#/home" aria-label="جِسر — الرئيسية">
+      <svg class="brand-icon" viewBox="0 0 512 512" aria-hidden="true"><use href="#logo"/></svg>
+      <svg class="brand-word" viewBox="0 0 2536 974"><use href="#wordmark"/></svg>
+    </a>
+
+    <button class="global-search" id="open-palette" type="button" aria-label="بحث سريع">
+      <svg><use href="#i-search"/></svg><span>ابحث عن ملف أو صفحة…</span><kbd>/</kbd>
+    </button>
+
     <div class="topbar-right">
-      <div class="status" id="conn-status">
-        <span class="dot"></span>
-        <span id="conn-label">جاري الاتصال…</span>
-      </div>
-      <button id="theme-toggle" class="icon-btn theme-toggle" title="تبديل الإضاءة" aria-label="تبديل الإضاءة النهارية/الليلية">
-        <svg id="theme-icon-dark" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <svg id="theme-icon-light" width="18" height="18" viewBox="0 0 24 24" fill="none" class="hidden"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-      <div class="user-chip">
-        <span id="user-label"></span>
-        <button id="logout-btn" class="icon-btn" title="تسجيل الخروج" aria-label="تسجيل الخروج">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="status" id="conn-status" title="حالة الاتصال اللحظي"><span class="dot"></span><span id="conn-label">جاري الاتصال…</span></div>
+      <button id="theme-toggle" class="icon-btn" title="تبديل الإضاءة" aria-label="تبديل الوضع الليلي والنهاري"><svg class="ic-moon"><use href="#i-moon"/></svg><svg class="ic-sun"><use href="#i-sun"/></svg></button>
+      <div class="user-menu">
+        <button class="user-chip" id="user-chip" aria-haspopup="true" aria-expanded="false">
+          <span class="avatar" id="user-avatar"></span>
+          <span class="user-text"><span id="user-label"></span><span id="user-role" class="user-role"></span></span>
         </button>
+        <div class="dropdown hidden" id="user-dropdown" role="menu">
+          <a href="#/account" role="menuitem"><svg><use href="#i-account"/></svg>حسابي</a>
+          <button type="button" data-action="shortcuts" role="menuitem"><svg><use href="#i-keyboard"/></svg>اختصارات لوحة المفاتيح</button>
+          <hr />
+          <button type="button" id="logout-btn" class="danger" role="menuitem"><svg><use href="#i-logout"/></svg>تسجيل الخروج</button>
+        </div>
       </div>
     </div>
   </header>
 
+  <div id="storage-banner" class="storage-banner hidden" role="status">
+    <svg><use href="#i-warn"/></svg>
+    <span>التخزين الحالي <b>غير دائم</b>: الحسابات والملفات تُمسح عند إعادة تشغيل الخادم. فعّل Cloudflare R2 لتثبيتها.</span>
+    <button class="icon-btn" id="dismiss-banner" aria-label="إخفاء"><svg><use href="#i-x"/></svg></button>
+  </div>
+
   <div class="layout">
-    <nav class="sidebar">
-      <button class="nav-item active" data-view="home">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>الرئيسية</span>
-      </button>
-      <button class="nav-item hidden" data-view="admin" id="nav-admin">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 19c.7-3 3.2-5 6.5-5s5.8 2 6.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.5" cy="8.5" r="2.4" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 14c2.6.3 4.6 2 5.2 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>إدارة الضيوف</span>
-      </button>
-      <button class="nav-item" data-view="account">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>الحساب</span>
-      </button>
+    <nav class="sidebar" aria-label="التنقل الرئيسي">
+      <a class="nav-item" href="#/home" data-view="home"><svg><use href="#i-home"/></svg><span>الرئيسية</span><kbd>1</kbd></a>
+      <a class="nav-item" href="#/files" data-view="files"><svg><use href="#i-files"/></svg><span>الملفات</span><b class="nav-badge" id="nav-files-count"></b><kbd>2</kbd></a>
+      <a class="nav-item admin-only" href="#/admin" data-view="admin"><svg><use href="#i-users"/></svg><span>الحسابات</span><kbd>3</kbd></a>
+      <a class="nav-item admin-only" href="#/activity" data-view="activity"><svg><use href="#i-activity"/></svg><span>النشاط</span><kbd>4</kbd></a>
+      <a class="nav-item" href="#/account" data-view="account"><svg><use href="#i-account"/></svg><span>حسابي</span><kbd>5</kbd></a>
+      <div class="sidebar-foot" id="sidebar-quota">
+        <div class="quota-bar"><div id="quota-fill" class="quota-fill"></div></div>
+        <span id="quota-label" class="quota-label"></span>
+      </div>
     </nav>
 
     <div class="content">
 
-  <main class="view" id="view-home">
+      <!-- الرئيسية -->
+      <main class="view" id="view-home">
+        <section class="hero-banner">
+          <div class="hb-text">
+            <p class="hb-greet" id="greeting">مرحبًا</p>
+            <h2>ملفاتك تعبر الجسر في ثوانٍ</h2>
+            <div class="clock-widget">
+              <span id="clock-time" class="clock-time">--:--</span>
+              <span id="clock-greg" class="clock-date"></span>
+              <span id="clock-hijri" class="clock-date"></span>
+            </div>
+            <div class="hb-actions">
+              <button class="hb-btn primary" type="button" id="hero-upload"><svg><use href="#i-upload"/></svg>رفع ملفات</button>
+              <button class="hb-btn" id="show-qr" type="button"><svg><use href="#i-qr"/></svg>افتح على جوالك</button>
+            </div>
+          </div>
+          <svg class="hb-art" viewBox="0 0 2536 974" aria-hidden="true"><use href="#wordmark"/></svg>
+          <svg class="hb-waves" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 120 30, 220 110, 340 70 S 520 40, 600 70 V120 H0Z" fill="rgba(63,208,194,.14)"/><path d="M0 92 C 140 62, 260 120, 380 90 S 540 72, 600 94 V120 H0Z" fill="rgba(63,208,194,.2)"/></svg>
+        </section>
 
-    <!-- HERO: الساعة والتاريخ + بطاقة الاتصال -->
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="clock-widget">
-          <span id="clock-time" class="clock-time">--:--</span>
-          <span id="clock-greg" class="clock-date">…</span>
-          <span id="clock-hijri" class="clock-date">…</span>
+        <section class="stats-row" id="home-stats"></section>
+
+        <section class="upload-section card">
+          <div class="section-head">
+            <h3>رفع الملفات</h3>
+            <div class="upload-options">
+              <label class="admin-only inline-field" title="الأدمن يقدر يرفع مباشرة لحساب ضيف">
+                <span>إلى حساب</span>
+                <select id="upload-owner"></select>
+              </label>
+              <label class="inline-field" title="يُحذف الملف تلقائيًا بعد المدة المحددة">
+                <svg><use href="#i-clock"/></svg>
+                <select id="upload-expiry">
+                  <option value="0">بدون حذف تلقائي</option>
+                  <option value="1">يُحذف بعد يوم</option>
+                  <option value="7">يُحذف بعد أسبوع</option>
+                  <option value="30">يُحذف بعد شهر</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="اختر ملفات للرفع">
+            <div class="dz-icon"><svg><use href="#i-upload"/></svg></div>
+            <p class="dz-title">اسحب الملفات وأفلتها هنا</p>
+            <p class="dz-sub">أو اضغط للاختيار، أو الصق بـ Ctrl+V — الحد <span id="max-file-label">200</span> ميجا للملف</p>
+            <div class="dz-actions">
+              <button type="button" class="ghost-btn small" id="pick-btn"><svg><use href="#i-files"/></svg>اختيار ملفات</button>
+              <button type="button" class="ghost-btn small" id="pick-folder-btn"><svg><use href="#i-files"/></svg>اختيار مجلد</button>
+            </div>
+            <input type="file" id="file-input" multiple hidden />
+            <input type="file" id="folder-input" webkitdirectory multiple hidden />
+          </div>
+          <ul id="upload-queue" class="upload-queue"></ul>
+        </section>
+
+        <section class="recent-section">
+          <div class="section-head">
+            <h3>أحدث الملفات</h3>
+            <a href="#/files" class="link-btn">عرض الكل ←</a>
+          </div>
+          <div id="recent-list" class="files-list"></div>
+        </section>
+      </main>
+
+      <!-- الملفات -->
+      <main class="view hidden" id="view-files">
+        <div class="page-head">
+          <h2>الملفات <span id="files-count" class="count-badge">0</span></h2>
+          <div class="view-toggle" role="group" aria-label="طريقة العرض">
+            <button class="icon-btn" data-layout="list" title="قائمة" aria-label="عرض كقائمة"><svg><use href="#i-list"/></svg></button>
+            <button class="icon-btn" data-layout="grid" title="بطاقات" aria-label="عرض كبطاقات"><svg><use href="#i-grid"/></svg></button>
+          </div>
         </div>
 
-        <h2>افتح نفس الرابط على جوالك</h2>
-        <code id="local-url" class="hidden"></code>
-      </div>
-
-      <div class="qr-wrap">
-        <div class="qr-card">
-          <img id="qr-img" alt="رمز QR لفتح الموقع من الجوال" />
+        <div class="toolbar">
+          <div class="search-box"><svg><use href="#i-search"/></svg><input type="search" id="files-search" placeholder="ابحث بالاسم أو الملاحظة…" /></div>
+          <select id="owner-filter" class="admin-only" aria-label="تصفية حسب الحساب"></select>
+          <select id="sort-select" aria-label="الترتيب">
+            <option value="new">الأحدث أولًا</option>
+            <option value="old">الأقدم أولًا</option>
+            <option value="name">بالاسم</option>
+            <option value="big">الأكبر حجمًا</option>
+            <option value="small">الأصغر حجمًا</option>
+          </select>
         </div>
-        <p class="qr-hint">امسح بكاميرا الجوال</p>
-      </div>
-    </section>
+        <div class="chips" id="type-chips" role="group" aria-label="نوع الملف"></div>
 
-    <!-- UPLOAD ZONE -->
-    <section class="upload-section">
-      <p class="eyebrow">رفع الملفات</p>
-      <div id="quota-wrap" class="quota-wrap hidden">
-        <div class="quota-bar"><div id="quota-fill" class="quota-fill"></div></div>
-        <span id="quota-label" class="quota-label"></span>
-      </div>
-      <div id="dropzone" class="dropzone">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M12 16V4M12 4l-4 4M12 4l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <p class="dz-title">اسحب الملفات هنا، اضغط للاختيار، أو الصق (Ctrl+V)</p>
-        <p class="dz-sub">صور، PDF، ملفات وورد وإكسل، وأي نوع ملف آخر — تظهر فورًا عند أي جهاز يفتح نفس الرابط</p>
-        <input type="file" id="file-input" multiple hidden />
-        <button type="button" id="paste-btn" class="paste-btn">📋 لصق من الحافظة</button>
-      </div>
-      <div id="upload-progress-wrap" class="progress-wrap hidden">
-        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
-        <span id="progress-label">0%</span>
-      </div>
-    </section>
-
-    <!-- FILES LIST -->
-    <section class="files-section">
-      <div class="files-head">
-        <p class="eyebrow">الملفات المشتركة</p>
-        <span id="files-count" class="count-badge">0</span>
-      </div>
-      <input type="text" id="files-search" class="files-search" placeholder="ابحث باسم الملف…" />
-      <div id="files-skeleton" class="files-skeleton hidden">
-        <div class="skeleton-row"></div>
-        <div class="skeleton-row"></div>
-        <div class="skeleton-row"></div>
-      </div>
-      <div id="files-list" class="files-list"></div>
-      <div id="empty-state" class="empty-state">
-        <svg width="52" height="52" viewBox="0 0 24 24" fill="none"><path d="M12 3v9m0 0-3.2-3.2M12 12l3.2-3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <p>لا توجد ملفات بعد</p>
-        <p class="empty-sub">ارفع أول ملف من الأعلى ليظهر هنا فورًا</p>
-      </div>
-    </section>
-
-  </main>
-
-  <main class="view hidden" id="view-admin">
-    <section class="admin-section">
-      <p class="eyebrow">إدارة حسابات الضيوف</p>
-      <form id="add-guest-form" class="add-guest-form">
-        <input type="text" id="new-guest-username" placeholder="اسم مستخدم جديد" required />
-        <div class="password-field">
-          <input type="password" id="new-guest-password" placeholder="كلمة مرور (4 أحرف فأكثر)" required minlength="4" />
-          <button type="button" class="pw-toggle" data-target="new-guest-password" aria-label="إظهار/إخفاء كلمة المرور">
-            <svg class="eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
-            <svg class="eye-closed hidden" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M6.6 6.7C4 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1.1M17.5 17.6C20 16 22 12 22 12s-1.1-2.4-3.2-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          </button>
+        <div class="select-bar hidden" id="select-bar">
+          <label class="check"><input type="checkbox" id="select-all" /><span id="select-count">0 محدد</span></label>
+          <div class="select-actions">
+            <button class="ghost-btn small" data-bulk="zip"><svg><use href="#i-zip"/></svg>تنزيل ZIP</button>
+            <button class="ghost-btn small admin-only" data-bulk="move"><svg><use href="#i-move"/></svg>نقل لحساب</button>
+            <button class="ghost-btn small admin-only" data-bulk="copy"><svg><use href="#i-copy"/></svg>نسخ لحساب</button>
+            <button class="ghost-btn small danger" data-bulk="delete"><svg><use href="#i-trash"/></svg>حذف</button>
+            <button class="icon-btn" id="clear-selection" title="إلغاء التحديد" aria-label="إلغاء التحديد"><svg><use href="#i-x"/></svg></button>
+          </div>
         </div>
-        <button type="submit" class="primary-btn small">إضافة ضيف</button>
-      </form>
-      <p id="admin-error" class="login-error hidden"></p>
-      <ul id="guests-list" class="guests-list"></ul>
-    </section>
 
-    <section class="activity-section">
-      <p class="eyebrow">سجل النشاط الأخير</p>
-      <ul id="activity-list" class="activity-list"></ul>
-    </section>
-  </main>
+        <div id="files-skeleton" class="files-skeleton"><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div></div>
+        <div id="files-list" class="files-list"></div>
+        <div id="empty-state" class="empty-state hidden">
+          <svg viewBox="0 0 64 64"><use href="#logo"/></svg>
+          <p id="empty-title">لا توجد ملفات بعد</p>
+          <p class="empty-sub" id="empty-sub">ارفع أول ملف من الرئيسية وسيظهر هنا فورًا</p>
+          <a href="#/home" class="primary-btn small" id="empty-cta">رفع ملف</a>
+        </div>
+      </main>
 
-  <main class="view hidden" id="view-account">
-    <section class="account-section">
-      <p class="eyebrow">تغيير كلمة المرور</p>
-      <form id="change-password-form" class="change-password-form">
-        <label>كلمة المرور الحالية</label>
-        <div class="password-field">
-          <input type="password" id="current-password" required autocomplete="current-password" />
-          <button type="button" class="pw-toggle" data-target="current-password" aria-label="إظهار/إخفاء كلمة المرور">
-            <svg class="eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
-            <svg class="eye-closed hidden" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M6.6 6.7C4 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1.1M17.5 17.6C20 16 22 12 22 12s-1.1-2.4-3.2-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          </button>
+      <!-- الحسابات (أدمن) -->
+      <main class="view hidden" id="view-admin">
+        <div class="page-head"><h2>الحسابات</h2></div>
+        <section class="stats-row" id="admin-stats"></section>
+        <section class="card">
+          <div class="section-head"><h3>إضافة حساب ضيف</h3></div>
+          <form id="add-guest-form" class="add-guest-form">
+            <input type="text" id="new-guest-username" placeholder="اسم المستخدم" required autocomplete="off" />
+            <div class="password-field">
+              <input type="password" id="new-guest-password" placeholder="كلمة المرور" required autocomplete="new-password" />
+              <button type="button" class="pw-toggle" data-target="new-guest-password" aria-label="إظهار أو إخفاء"><svg><use href="#i-eye"/></svg></button>
+            </div>
+            <button type="button" class="ghost-btn small" id="gen-password" title="توليد كلمة مرور قوية"><svg><use href="#i-key"/></svg>توليد</button>
+            <button type="submit" class="primary-btn small">إضافة</button>
+          </form>
+          <p id="admin-error" class="form-error hidden"></p>
+        </section>
+        <section class="card">
+          <div class="section-head"><h3>حسابات الضيوف</h3></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>الحساب</th><th>الملفات</th><th>المساحة</th><th>آخر دخول</th><th></th></tr></thead>
+              <tbody id="guests-body"></tbody>
+            </table>
+          </div>
+          <p class="muted hidden" id="guests-empty">لا توجد حسابات ضيوف بعد.</p>
+        </section>
+      </main>
+
+      <!-- النشاط (أدمن) -->
+      <main class="view hidden" id="view-activity">
+        <div class="page-head">
+          <h2>سجل النشاط</h2>
+          <select id="activity-filter" aria-label="تصفية النشاط">
+            <option value="">كل الأحداث</option>
+            <option value="upload">الرفع</option>
+            <option value="delete-file">الحذف</option>
+            <option value="move">النقل والنسخ</option>
+            <option value="login">الدخول</option>
+            <option value="create-share">المشاركة</option>
+          </select>
         </div>
-        <label>كلمة المرور الجديدة</label>
-        <div class="password-field">
-          <input type="password" id="new-password" required minlength="4" autocomplete="new-password" />
-          <button type="button" class="pw-toggle" data-target="new-password" aria-label="إظهار/إخفاء كلمة المرور">
-            <svg class="eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
-            <svg class="eye-closed hidden" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M6.6 6.7C4 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1.1M17.5 17.6C20 16 22 12 22 12s-1.1-2.4-3.2-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-        <p id="account-error" class="login-error hidden"></p>
-        <p id="account-success" class="account-success hidden">تم تغيير كلمة المرور بنجاح ✓</p>
-        <button type="submit" class="primary-btn small">حفظ كلمة المرور الجديدة</button>
-      </form>
-    </section>
-  </main>
+        <ul id="activity-list" class="activity-list"></ul>
+      </main>
+
+      <!-- حسابي -->
+      <main class="view hidden" id="view-account">
+        <div class="page-head"><h2>حسابي</h2></div>
+        <section class="card narrow">
+          <div class="section-head"><h3>تغيير كلمة المرور</h3></div>
+          <form id="change-password-form" class="stack-form">
+            <label for="current-password">كلمة المرور الحالية</label>
+            <div class="password-field">
+              <input type="password" id="current-password" required autocomplete="current-password" />
+              <button type="button" class="pw-toggle" data-target="current-password" aria-label="إظهار أو إخفاء"><svg><use href="#i-eye"/></svg></button>
+            </div>
+            <label for="new-password">كلمة المرور الجديدة</label>
+            <div class="password-field">
+              <input type="password" id="new-password" required autocomplete="new-password" />
+              <button type="button" class="pw-toggle" data-target="new-password" aria-label="إظهار أو إخفاء"><svg><use href="#i-eye"/></svg></button>
+            </div>
+            <div class="pw-meter"><span id="pw-meter-fill"></span></div>
+            <p id="account-error" class="form-error hidden"></p>
+            <button type="submit" class="primary-btn small">حفظ</button>
+          </form>
+        </section>
+        <section class="card narrow">
+          <div class="section-head"><h3>التطبيق على الجوال</h3></div>
+          <p class="muted">افتح الموقع من متصفح الجوال ثم اختر «إضافة إلى الشاشة الرئيسية» ليظهر جِسر كتطبيق بأيقونته.</p>
+          <button class="ghost-btn small" type="button" id="show-qr-2"><svg><use href="#i-qr"/></svg>عرض رمز QR</button>
+        </section>
+      </main>
 
     </div>
   </div>
 
-  <!-- PREVIEW MODAL -->
-  <div id="preview-modal" class="preview-modal hidden">
-    <div class="preview-backdrop"></div>
-    <div class="preview-box">
-      <div class="preview-head">
-        <span id="preview-name" class="preview-name"></span>
-        <div class="preview-head-actions">
-          <a id="preview-download" href="#" class="icon-btn" title="تنزيل">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0-4-4m4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </a>
-          <button id="preview-close" class="icon-btn" title="إغلاق" aria-label="إغلاق المعاينة">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </div>
-      <div id="preview-body" class="preview-body"></div>
-    </div>
-  </div>
-
-  </div>
+  <!-- شريط تنقل سفلي للجوال -->
+  <nav class="bottom-nav" aria-label="التنقل">
+    <a href="#/home" data-view="home"><svg><use href="#i-home"/></svg><span>الرئيسية</span></a>
+    <a href="#/files" data-view="files"><svg><use href="#i-files"/></svg><span>الملفات</span></a>
+    <button type="button" class="fab" id="fab-upload" aria-label="رفع ملف"><svg><use href="#i-upload"/></svg></button>
+    <a href="#/admin" data-view="admin" class="admin-only"><svg><use href="#i-users"/></svg><span>الحسابات</span></a>
+    <a href="#/account" data-view="account"><svg><use href="#i-account"/></svg><span>حسابي</span></a>
+  </nav>
 
   <p class="credit-footer">Made by Waleed</p>
+</div>
 
-  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  <script src="/app.js"></script>
+<!-- ===== نوافذ ===== -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="modal-title"></h3><button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<div id="preview-modal" class="modal preview hidden" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3 id="preview-name"></h3>
+      <div class="head-actions">
+        <a id="preview-download" class="icon-btn" title="تنزيل"><svg><use href="#i-download"/></svg></a>
+        <button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="preview-body" id="preview-body"></div>
+  </div>
+</div>
+
+<div id="palette" class="palette hidden" role="dialog" aria-modal="true" aria-label="بحث سريع">
+  <div class="modal-backdrop" data-close></div>
+  <div class="palette-box">
+    <div class="palette-input"><svg><use href="#i-search"/></svg><input id="palette-input" type="text" placeholder="اكتب اسم ملف أو صفحة…" autocomplete="off" /><kbd>Esc</kbd></div>
+    <ul id="palette-results" class="palette-results" role="listbox"></ul>
+  </div>
+</div>
+
+<div id="menu" class="context-menu hidden" role="menu"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="drop-overlay" class="drop-overlay hidden"><div><svg><use href="#i-upload"/></svg><p>أفلت الملفات للرفع</p></div></div>
+
+<script src="/socket.io/socket.io.min.js"></script>
+<script src="/app.js?v=4"></script>
 </body>
 </html>

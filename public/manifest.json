@@ -1,0 +1,15 @@
+{
+  "name": "جِسر — نقل الملفات",
+  "short_name": "جِسر",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/#/home",
+  "display": "standalone",
+  "background_color": "#10161A",
+  "theme_color": "#10161A",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
