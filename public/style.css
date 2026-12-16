@@ -672,3 +672,6 @@ html.dark .brand-word, html.dark .login-mobile-mark { color: #F3B23F; --dot: #2D
 .brand { gap: 10px; }
 .brand-icon { width: 40px; height: 40px; filter: drop-shadow(0 4px 10px rgba(23,50,74,.2)); }
 @media (max-width: 600px) { .brand-word { display: none; } }
+/* شاشة الدخول: الأيقونة بدل الكلمة الكبيرة */
+.login-icon { position: relative; width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 14px 34px rgba(0,0,0,.28); animation: rise .6s var(--ease); }
+.login-hero .hero-line { margin-top: 22px; }
