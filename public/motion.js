@@ -2,7 +2,7 @@
 // كل الحركات هنا، وتتوقف تلقائيًا إذا فعّل المستخدم «تقليل الحركة» في جهازه.
 "use strict";
 const Motion = (() => {
-  const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = () => document.documentElement.classList.contains("no-motion");
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const anim = (el, frames, opts) => (reduce() || !el.animate ? Promise.resolve() : el.animate(frames, { fill: "both", ...opts }).finished.catch(() => {}));
 

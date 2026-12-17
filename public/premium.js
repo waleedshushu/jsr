@@ -1,7 +1,7 @@
 // ===== جِسر — الطبقة الفاخرة: بطاقة النقل، الخلفية الحية، الإضاءة والميلان =====
 "use strict";
 const Premium = (() => {
-  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = () => document.documentElement.classList.contains("no-motion");
   const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
   const fmt = (b) => {
     if (!isFinite(b) || b < 0) b = 0;
