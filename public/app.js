@@ -124,13 +124,12 @@ function toast(msg, type = "", action) {
     const b = document.createElement("button");
     b.className = "t-act";
     b.textContent = action.label;
-    b.onclick = () => { action.fn(); el.remove(); };
+    b.onclick = (e) => { e.stopPropagation(); action.fn(); el.remove(); };
     el.appendChild(b);
   }
   const ttl = action ? 6000 : 3800;
   el.style.setProperty("--ttl", ttl + "ms");
-  $("#toasts").appendChild(el);
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, ttl);
+  Craft.stackAdd(el, ttl);
 }
 
 // ---------- النوافذ ----------
@@ -203,7 +202,7 @@ function syncThemeColor() {
 }
 syncThemeColor();
 $("#theme-toggle").addEventListener("click", (e) => {
-  Motion.themeSwitch(e.currentTarget, () => {
+  Craft.themeWipe(e.currentTarget, () => {
     const dark = document.documentElement.classList.toggle("dark");
     store.set("jisr-theme2", dark ? "dark" : "light");
     syncThemeColor();
@@ -341,7 +340,7 @@ function route() {
     Motion.enterView(view);
     // صفوف الملفات تتضح من الضبابية واحدًا بعد الآخر، مثل النمط ب
     if (name === "files") Motion.blurIn($$("#files-list .file-row, #files-list .owner-group"), 120, 40);
-    if (name === "home") setTimeout(() => Motion.countUp($("#home-stats")), 150);
+    if (name === "home") setTimeout(() => Craft.odometer($("#home-stats")), 150);
     if (name === "admin") loadAdmin();
     if (name === "activity") loadActivity();
   };
@@ -543,6 +542,11 @@ function renderStats() {
   const bytes = mine.reduce((s, f) => s + f.size, 0);
   const week = mine.filter((f) => Date.now() - f.uploadedAt < 7 * 86400000).length;
   const exp = state.files.filter((f) => f.expiresAt).length;
+  // نعيد الرسم فقط إذا تغيّرت الأرقام، ثم تدور الأرقام الجديدة
+  const sig = [mine.length, bytes, week, exp].join("|");
+  if (sig === renderStats.sig) return;
+  renderStats.sig = sig;
+  setTimeout(() => { if (currentView === "home") Craft.odometer($("#home-stats")); }, 0);
   $("#home-stats").innerHTML = `
     <div class="stat"><span class="stat-ic">${icon("i-files")}</span><div><b>${arNum.format(mine.length)}</b><small>ملفاتي</small></div></div>
     <div class="stat"><span class="stat-ic c">${icon("i-download")}</span><div><b>${formatSize(bytes)}</b><small>المساحة المستخدمة</small></div></div>
@@ -611,6 +615,13 @@ document.addEventListener("click", (e) => {
   else if (a === "info") showInfo(f);
   else if (a === "menu") openFileMenu(f, act);
 });
+
+// إجراءات سحب الصف في الجوال
+window.JisrActions = {
+  download: (k) => { const f = findFile(k); if (f) Premium.download(fileUrl(f), f.name, f.size); },
+  share: (k) => { const f = findFile(k); if (f) shareDialog(f); },
+  delete: (k) => { const f = findFile(k); if (f) deleteOne(f); },
+};
 
 // ---------- التحديد ----------
 let lastSelected = null;
@@ -1055,7 +1066,7 @@ async function loadAdmin() {
       <div class="stat"><span class="stat-ic c">${icon("i-files")}</span><div><b>${arNum.format(s.files)}</b><small>ملفات</small></div></div>
       <div class="stat"><span class="stat-ic g">${icon("i-download")}</span><div><b>${formatSize(s.bytes)}</b><small>إجمالي المساحة</small></div></div>
       <div class="stat"><span class="stat-ic ${s.persistent ? "g" : "r"}">${icon(s.persistent ? "i-shield" : "i-warn")}</span><div><b>${s.persistent ? "دائم" : "مؤقت"}</b><small>${s.persistent ? "التخزين على R2" : "يُمسح عند إعادة التشغيل"}</small></div></div>`;
-    Motion.countUp($("#admin-stats"));
+    Craft.odometer($("#admin-stats"));
     Motion.stagger($$("#admin-stats .stat"), 60, 10);
     const quota = (state.config.maxUserMb || 1024) * 1048576;
     const rows = g.guests.map((u) => {
