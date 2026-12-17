@@ -15,6 +15,10 @@ function esc(str) {
 }
 
 async function api(url, opts = {}) {
+  if (typeof Motion !== "undefined") Motion.busy(true);
+  try { return await apiRaw(url, opts); } finally { if (typeof Motion !== "undefined") Motion.busy(false); }
+}
+async function apiRaw(url, opts = {}) {
   const init = { method: opts.method || "GET", headers: {} };
   if (opts.body !== undefined) {
     init.headers["Content-Type"] = "application/json";
@@ -123,8 +127,10 @@ function toast(msg, type = "", action) {
     b.onclick = () => { action.fn(); el.remove(); };
     el.appendChild(b);
   }
+  const ttl = action ? 6000 : 3800;
+  el.style.setProperty("--ttl", ttl + "ms");
   $("#toasts").appendChild(el);
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, action ? 6000 : 3800);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, ttl);
 }
 
 // ---------- النوافذ ----------
@@ -196,10 +202,12 @@ function syncThemeColor() {
   $('meta[name="theme-color"]').content = document.documentElement.classList.contains("dark") ? "#0E1B26" : "#FBF8F2";
 }
 syncThemeColor();
-$("#theme-toggle").addEventListener("click", () => {
-  const dark = document.documentElement.classList.toggle("dark");
-  store.set("jisr-theme2", dark ? "dark" : "light");
-  syncThemeColor();
+$("#theme-toggle").addEventListener("click", (e) => {
+  Motion.themeSwitch(e.currentTarget, () => {
+    const dark = document.documentElement.classList.toggle("dark");
+    store.set("jisr-theme2", dark ? "dark" : "light");
+    syncThemeColor();
+  });
 });
 
 // ---------- الساعة ----------
@@ -225,9 +233,10 @@ async function checkSession() {
   try {
     const res = await fetch("/api/me");
     const data = await res.json();
-    if (data.user) { state.me = data.user; enterApp(); }
+    if (data.user) { state.me = data.user; await enterApp(); }
     else showLogin();
   } catch (e) { showLogin(); }
+  Motion.hideSplash();
 }
 
 $("#login-form").addEventListener("submit", async (e) => {
@@ -235,8 +244,8 @@ $("#login-form").addEventListener("submit", async (e) => {
   const err = $("#login-error");
   err.classList.add("hidden");
   const btn = $("#login-btn");
-  btn.disabled = true;
-  btn.textContent = "جاري الدخول…";
+  const card = $("#login-form");
+  Motion.btnState(btn, "loading", "جاري الدخول…");
   try {
     const data = await api("/api/login", {
       method: "POST",
@@ -244,13 +253,18 @@ $("#login-form").addEventListener("submit", async (e) => {
     });
     state.me = data.user;
     $("#login-password").value = "";
-    enterApp();
+    const h = await Motion.loginSuccess(card, btn);
+    const ready = enterApp();
+    await Motion.revealApp(h, $("#app-root"));
+    await ready;
+    card.style.visibility = "";
+    Motion.btnState(btn, "idle");
   } catch (ex) {
+    Motion.btnState(btn, "idle");
     err.textContent = ex.message === "Failed to fetch" ? "تعذر الاتصال بالخادم — قد يكون يستيقظ، حاول بعد لحظات" : ex.message;
     err.classList.remove("hidden");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "دخول";
+    Motion.shake(card);
+    $("#login-password").select();
   }
 });
 
@@ -311,11 +325,16 @@ function route() {
   $$("[data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
   updateTitle();
   window.scrollTo({ top: 0 });
+  Motion.moveNavPill();
+  Motion.enterView($(`#view-${name}`));
+  if (name === "home") Motion.countUp($("#home-stats"));
+  if (name === "files") Motion.stagger($$("#files-list .file-row, #files-list .owner-group"), 28, 8, 16);
   if (name === "admin") loadAdmin();
   if (name === "activity") loadActivity();
   if (name === "files") renderFiles();
 }
 window.addEventListener("hashchange", route);
+window.addEventListener("resize", () => Motion.moveNavPill());
 const go = (v) => { location.hash = `#/${v}`; };
 
 function updateTitle() {
@@ -570,7 +589,7 @@ document.addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
-  if (a === "download") return; // الرابط يعمل وحده
+  if (a === "download") { Motion.downloadFx(act, typeof f !== "undefined" && f ? f.name : ""); return; } // الرابط يعمل وحده
   e.preventDefault();
   if (a === "preview") openPreview(f);
   else if (a === "info") showInfo(f);
@@ -612,6 +631,7 @@ async function runBulk(action, items) {
     if (!ok) return;
     try {
       await api("/api/files/bulk", { method: "POST", body: { action: "delete", items } });
+      await Promise.all(items.map((it) => $$(`.file-row[data-key="${CSS.escape(it.owner + "/" + it.storedName)}"]`).map((r) => Motion.collapse(r))).flat());
       state.selected.clear();
       toast(`تم حذف ${arNum.format(items.length)} ملف`, "ok");
       loadFiles(true); loadQuota();
@@ -661,7 +681,7 @@ function openFileMenu(f, anchor) {
   const canPrev = PREVIEW_EXT.includes(extOf(f.name));
   const items = [
     canPrev && ["i-eye", "معاينة", () => openPreview(f)],
-    ["i-download", "تنزيل", () => { location.href = fileUrl(f); }],
+    ["i-download", "تنزيل", () => { Motion.downloadFx(null, f.name); location.href = fileUrl(f); }],
     ["i-share", "رابط مشاركة مؤقت", () => shareDialog(f)],
     "-",
     ["i-edit", "إعادة تسمية", () => renameDialog(f)],
@@ -718,6 +738,7 @@ async function deleteOne(f) {
   if (!ok) return;
   try {
     await api(filePath(f), { method: "DELETE" });
+    await Promise.all($$(`.file-row[data-key="${CSS.escape(keyOf(f))}"]`).map((r) => Motion.collapse(r)));
     state.selected.delete(keyOf(f));
     toast("تم حذف الملف", "ok");
     loadFiles(true); loadQuota();
@@ -839,6 +860,7 @@ function openPreview(f) {
   const url = fileUrl(f, "view");
   $("#preview-name").textContent = f.name;
   $("#preview-download").href = fileUrl(f);
+  $("#preview-download").onclick = (e) => Motion.downloadFx(e.currentTarget, f.name);
   const b = $("#preview-body");
   if (["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"].includes(e)) b.innerHTML = `<img src="${url}" alt="${esc(f.name)}" />`;
   else if (e === "pdf") b.innerHTML = `<iframe src="${url}" title="${esc(f.name)}"></iframe>`;
@@ -870,13 +892,12 @@ function enqueue(fileList) {
     li.innerHTML = `${fileIconHtml({ name, owner: "", storedName: "" }).replace(/<img[^>]*>/, icon("i-files"))}
       <span class="uq-name" title="${esc(name)}">${esc(name)}</span>
       <span class="uq-state">بانتظار الرفع</span>
-      <div class="uq-bar"><span></span></div>`;
+      <div class="uq-bridge"><svg viewBox="0 0 300 26" preserveAspectRatio="none"><path class="deck" d="M4 24 H296"/><path class="rail" d="M4 22 Q150 -6 296 22"/><path class="fillp" d="M4 22 Q150 -6 296 22"/></svg><i class="rider"></i></div>`;
     const cancel = document.createElement("button");
     cancel.className = "icon-btn uq-cancel";
     cancel.title = "إلغاء";
     cancel.innerHTML = icon("i-x");
     li.querySelector(".uq-state").after(cancel);
-    li.style.gridTemplateColumns = "34px 1fr auto auto";
     ul.prepend(li);
     const job = { file, name, li, xhr: null, cancelled: false };
     cancel.onclick = () => {
@@ -920,13 +941,27 @@ function uploadOne(job) {
     fd.append("files", job.file, job.name.replace(/\//g, " - "));
     const xhr = new XMLHttpRequest();
     job.xhr = xhr;
-    const bar = job.li.querySelector(".uq-bar span");
     const st = job.li.querySelector(".uq-state");
+    const fp = job.li.querySelector(".fillp");
+    const rider = job.li.querySelector(".rider");
+    const len = fp.getTotalLength();
+    fp.style.strokeDasharray = len;
+    fp.style.strokeDashoffset = len;
+    // النقطة تسير على قوس الجسر بحسب نسبة التقدم (الكتابة العربية: من اليمين لليسار)
+    const bar = { set width(v) {
+      const k = Math.max(0, Math.min(1, parseFloat(v) / 100));
+      fp.style.strokeDashoffset = len * (1 - k);
+      const pt = fp.getPointAtLength(len * k);
+      rider.style.left = (pt.x / 300) * 100 + "%";
+      rider.style.top = (pt.y / 26) * 100 + "%";
+    } };
+    job.li.querySelector(".uq-bridge svg").style.transform = "scaleX(-1)";
+    bar.width = "0%";
     xhr.open("POST", "/api/upload");
     xhr.upload.onprogress = (e) => {
       if (!e.lengthComputable) return;
       const pct = Math.round((e.loaded / e.total) * 100);
-      bar.style.width = pct + "%";
+      bar.width = pct + "%";
       st.textContent = pct < 100 ? `${pct}% · ${formatSize(e.loaded)}` : "جاري الحفظ…";
     };
     xhr.onload = () => {
@@ -934,8 +969,9 @@ function uploadOne(job) {
       try { r = JSON.parse(xhr.responseText); } catch (e) {}
       if (xhr.status < 400 && r.ok) {
         job.li.classList.add("done");
-        bar.style.width = "100%";
-        st.textContent = "✓ تم";
+        bar.width = "100%";
+        st.innerHTML = `<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg> تم`;
+        Motion.burst(job.li.querySelector(".rider"));
         job.li.querySelector(".uq-cancel").remove();
         resolve(true);
       } else { fail(job, r.error || "تعذر الرفع"); resolve(false); }
@@ -1004,6 +1040,8 @@ async function loadAdmin() {
       <div class="stat"><span class="stat-ic c">${icon("i-files")}</span><div><b>${arNum.format(s.files)}</b><small>ملفات</small></div></div>
       <div class="stat"><span class="stat-ic g">${icon("i-download")}</span><div><b>${formatSize(s.bytes)}</b><small>إجمالي المساحة</small></div></div>
       <div class="stat"><span class="stat-ic ${s.persistent ? "g" : "r"}">${icon(s.persistent ? "i-shield" : "i-warn")}</span><div><b>${s.persistent ? "دائم" : "مؤقت"}</b><small>${s.persistent ? "التخزين على R2" : "يُمسح عند إعادة التشغيل"}</small></div></div>`;
+    Motion.countUp($("#admin-stats"));
+    Motion.stagger($$("#admin-stats .stat"), 60, 10);
     const quota = (state.config.maxUserMb || 1024) * 1048576;
     const rows = g.guests.map((u) => {
       const pct = Math.min(100, Math.round((u.bytes / quota) * 100));
@@ -1034,10 +1072,12 @@ $("#guests-body").addEventListener("click", async (e) => {
   } else if (b.dataset.g === "reset") {
     openModal({
       title: `كلمة مرور جديدة لـ ${u}`,
-      body: `<div class="password-field"><input id="rp" type="text" autocomplete="off" value="${genPassword()}" /></div><p class="muted" style="margin-top:8px">${state.config.minPassword || 8} أحرف على الأقل. انسخها قبل الحفظ.</p>`,
+      body: `<div class="password-field"><input id="rp" type="text" autocomplete="off" value="${genPassword()}" /></div><p class="muted" style="margin-top:8px">انسخها قبل الحفظ.</p>`,
+      onOpen: () => Motion.attachStrength($("#rp"), minPw),
       actions: [
         { label: "حفظ", cls: "primary-btn small", handler: async () => {
           const pw = $("#rp").value;
+          if (await rejectIfWeak($("#rp"))) return false;
           await api(`/api/users/${encodeURIComponent(u)}/reset-password`, { method: "POST", body: { newPassword: pw } });
           try { await navigator.clipboard.writeText(pw); } catch (x) {}
           toast("تم تغيير كلمة المرور ونسخها", "ok");
@@ -1070,20 +1110,38 @@ $("#gen-password").addEventListener("click", () => {
   i.select();
 });
 
+const minPw = () => state.config.minPassword || 8;
+Motion.attachStrength($("#new-guest-password"), minPw);
+Motion.attachStrength($("#new-password"), minPw);
+$("#new-guest-password").addEventListener("input", () => $("#admin-error").classList.add("hidden"));
+$("#new-password").addEventListener("input", () => $("#account-error").classList.add("hidden"));
+async function rejectIfWeak(input, errEl) {
+  const r = Motion.strength(input.value, minPw());
+  if (r.level >= 2) return false;
+  await Motion.throwOut(input);
+  if (errEl) { errEl.textContent = r.level === 1 && input.value === "" ? "كلمة المرور ضعيفة، اختر أطول منها" : r.text; errEl.classList.remove("hidden"); }
+  return true;
+}
 $("#add-guest-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const err = $("#admin-error");
   err.classList.add("hidden");
   const username = $("#new-guest-username").value.trim();
   const password = $("#new-guest-password").value;
+  if (await rejectIfWeak($("#new-guest-password"), err)) return;
+  const sbtn = e.submitter || $("#add-guest-form .primary-btn");
+  Motion.btnState(sbtn, "loading", "جارٍ الإنشاء…");
   try {
     await api("/api/users", { method: "POST", body: { username, password } });
     e.target.reset();
     $("#new-guest-password").type = "password";
+    $("#new-guest-password")._meterUpdate && $("#new-guest-password")._meterUpdate();
+    Motion.btnState(sbtn, "done", "تم");
+    setTimeout(() => Motion.btnState(sbtn, "idle"), 1200);
     toast(`تم إنشاء حساب ${username}`, "ok", { label: "نسخ البيانات", fn: () => navigator.clipboard.writeText(`${location.origin}\n${username}\n${password}`) });
     await loadAccounts();
     loadAdmin();
-  } catch (x) { err.textContent = x.message; err.classList.remove("hidden"); }
+  } catch (x) { Motion.btnState(sbtn, "idle"); err.textContent = x.message; err.classList.remove("hidden"); Motion.shake($("#add-guest-form")); }
 });
 
 // ---------- النشاط ----------
@@ -1128,28 +1186,21 @@ function renderActivity() {
 $("#activity-filter").addEventListener("change", renderActivity);
 
 // ---------- حسابي ----------
-$("#new-password").addEventListener("input", (e) => {
-  const v = e.target.value;
-  let s = 0;
-  if (v.length >= (state.config.minPassword || 8)) s++;
-  if (v.length >= 12) s++;
-  if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
-  if (/\d/.test(v)) s++;
-  if (/[^A-Za-z0-9]/.test(v)) s++;
-  const fill = $("#pw-meter-fill");
-  fill.style.width = `${(s / 5) * 100}%`;
-  fill.style.background = s <= 1 ? "var(--danger)" : s <= 3 ? "var(--gold)" : "var(--ok)";
-});
 $("#change-password-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const err = $("#account-error");
   err.classList.add("hidden");
+  if (await rejectIfWeak($("#new-password"), err)) return;
+  const sbtn = e.submitter || $("#change-password-form .primary-btn");
+  Motion.btnState(sbtn, "loading", "جارٍ الحفظ…");
   try {
     await api("/api/change-password", { method: "POST", body: { currentPassword: $("#current-password").value, newPassword: $("#new-password").value } });
     e.target.reset();
-    $("#pw-meter-fill").style.width = "0";
+    $("#new-password")._meterUpdate && $("#new-password")._meterUpdate();
+    Motion.btnState(sbtn, "done", "تم الحفظ");
+    setTimeout(() => Motion.btnState(sbtn, "idle"), 1400);
     toast("تم تغيير كلمة المرور", "ok");
-  } catch (x) { err.textContent = x.message; err.classList.remove("hidden"); }
+  } catch (x) { Motion.btnState(sbtn, "idle"); err.textContent = x.message; err.classList.remove("hidden"); Motion.shake($("#change-password-form")); }
 });
 
 // ---------- البحث السريع ----------
