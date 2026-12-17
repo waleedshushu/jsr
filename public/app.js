@@ -330,7 +330,7 @@ function route() {
     window.scrollTo({ top: 0 });
     Motion.enterView($(`#view-${name}`));
   };
-  if (prev && prev !== name && routed) Motion.curtain(VIEWS.indexOf(name) > VIEWS.indexOf(prev) ? 1 : -1, apply);
+  if (prev && prev !== name && routed) Motion.blurSwap($(`#view-${prev}`), apply);
   else apply();
   routed = true;
   if (name === "home") Motion.countUp($("#home-stats"));

@@ -173,30 +173,21 @@ const Motion = (() => {
     btnState(btn, "idle");
   }
 
-  // ---------- الانتقال بين الصفحات (النمط ج): ستارة بألوان جسر ----------
-  let curtainBusy = false;
-  async function curtain(dir, apply) {
-    if (reduce() || curtainBusy) { apply(); return; }
-    curtainBusy = true;
-    const c = document.createElement("div");
-    c.className = "page-curtain";
-    document.body.appendChild(c);
-    // في العربية: الصفحة التالية تأتي من اليسار
-    c.style.transformOrigin = dir > 0 ? "left" : "right";
-    await c.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 420, easing: INOUT, fill: "both" }).finished;
+  // ---------- الانتقال بين الصفحات (النمط ب): الصفحة الحالية تذوب بضبابية، والجديدة تتضح ----------
+  let swapping = false;
+  async function blurSwap(fromEl, apply) {
+    if (reduce() || !fromEl || swapping) { apply(); return; }
+    swapping = true;
+    await fromEl.animate([{ opacity: 1, filter: "blur(0)", transform: "none" }, { opacity: 0, filter: "blur(10px)", transform: "scale(.98)" }], { duration: 220, easing: "ease-in", fill: "both" }).finished.catch(() => {});
     apply();
-    c.style.transformOrigin = dir > 0 ? "right" : "left";
-    c.getAnimations().forEach((a) => a.cancel());
-    c.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 480, easing: INOUT, fill: "both" }).finished.then(() => c.remove());
-    curtainBusy = false;
+    fromEl.getAnimations().forEach((a) => a.cancel());
+    swapping = false;
   }
 
   // ---------- دخول الصفحات والعناصر بالتتابع ----------
   function enterView(view) {
     if (reduce() || !view) return;
-    const h = view.querySelector("h2");
-    if (h) h.animate([{ transform: "translateY(.7em)", clipPath: "inset(0 0 100% 0)" }, { transform: "none", clipPath: "inset(0 0 -20% 0)" }], { duration: 700, delay: 120, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
-    [...view.querySelectorAll(":scope > *")].slice(0, 10).forEach((el, i) => el.animate([{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], { duration: 800, delay: 180 + i * 70, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }));
+    [...view.querySelectorAll(":scope > *")].slice(0, 10).forEach((el, i) => el.animate([{ opacity: 0, filter: "blur(12px)", transform: "scale(.98)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], { duration: 600, delay: i * 60, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }));
   }
   function stagger(nodes, step = 35, dy = 10, max = 14) {
     if (reduce()) return;
@@ -331,5 +322,5 @@ const Motion = (() => {
     setTimeout(() => s.remove(), 600);
   }
 
-  return { curtain, strength, attachStrength, throwOut, shake, btnState, loginSuccess, revealApp, enterView, stagger, countUp, busy, moveNavPill, collapse, themeSwitch, hideSplash, burst, downloadFx, wait, reduce };
+  return { blurSwap, strength, attachStrength, throwOut, shake, btnState, loginSuccess, revealApp, enterView, stagger, countUp, busy, moveNavPill, collapse, themeSwitch, hideSplash, burst, downloadFx, wait, reduce };
 })();
