@@ -13,10 +13,16 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts.css?v=3" />
-<link rel="stylesheet" href="/style.css?v=4" />
+<link rel="stylesheet" href="/style.css?v=5" />
 <script>try{if(localStorage.getItem("jisr-theme2")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <svg class="sp-icon" viewBox="0 0 512 512"><use href="#logo"/></svg>
+  <svg class="sp-word" viewBox="0 0 2536 974"><use href="#wordmark"/></svg>
+  <div class="sp-bar"><span></span></div>
+</div>
+<div id="top-progress" aria-hidden="true"></div>
 
 <!-- ===== أيقونات (تُستخدم عبر <use>) ===== -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -34,6 +40,7 @@
 <mask id="ica"><rect width="512" height="512" fill="#fff"/><path d="M168 320 L168 292 A88 50 0 0 1 344 292 L344 320Z" fill="#000"/></mask>
 <rect x="96" y="216" width="320" height="76" rx="18" fill="#F3B23F" mask="url(#ica)"/>
 <circle cx="256" cy="352" r="28" fill="#2DD4BF"/></symbol>
+  <linearGradient id="uqg" x1="0" x2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#F3B23F"/></linearGradient>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v9a1 1 0 0 0 1 1h3.5v-5h3v5H17a1 1 0 0 0 1-1v-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-files" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 19c.7-3 3.2-5 6.5-5s5.8 2 6.5 5M15.5 14c2.6.3 4.6 2 5.2 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.5" cy="8.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
@@ -137,6 +144,7 @@
 
   <div class="layout">
     <nav class="sidebar" aria-label="التنقل الرئيسي">
+      <span id="nav-pill" aria-hidden="true"></span>
       <a class="nav-item" href="#/home" data-view="home"><svg><use href="#i-home"/></svg><span>الرئيسية</span><kbd>1</kbd></a>
       <a class="nav-item" href="#/files" data-view="files"><svg><use href="#i-files"/></svg><span>الملفات</span><b class="nav-badge" id="nav-files-count"></b><kbd>2</kbd></a>
       <a class="nav-item admin-only" href="#/admin" data-view="admin"><svg><use href="#i-users"/></svg><span>الحسابات</span><kbd>3</kbd></a>
@@ -319,7 +327,6 @@
               <input type="password" id="new-password" required autocomplete="new-password" />
               <button type="button" class="pw-toggle" data-target="new-password" aria-label="إظهار أو إخفاء"><svg><use href="#i-eye"/></svg></button>
             </div>
-            <div class="pw-meter"><span id="pw-meter-fill"></span></div>
             <p id="account-error" class="form-error hidden"></p>
             <button type="submit" class="primary-btn small">حفظ</button>
           </form>
@@ -383,6 +390,7 @@
 <div id="drop-overlay" class="drop-overlay hidden"><div><svg><use href="#i-upload"/></svg><p>أفلت الملفات للرفع</p></div></div>
 
 <script src="/socket.io/socket.io.min.js"></script>
-<script src="/app.js?v=4"></script>
+<script src="/motion.js?v=5"></script>
+<script src="/app.js?v=5"></script>
 </body>
 </html>

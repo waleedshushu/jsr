@@ -1,0 +1,312 @@
+// ===== جِسر — طبقة الحركة =====
+// كل الحركات هنا، وتتوقف تلقائيًا إذا فعّل المستخدم «تقليل الحركة» في جهازه.
+"use strict";
+const Motion = (() => {
+  const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const anim = (el, frames, opts) => (reduce() || !el.animate ? Promise.resolve() : el.animate(frames, { fill: "both", ...opts }).finished.catch(() => {}));
+
+  // ---------- قوة كلمة المرور ----------
+  function strength(v, min) {
+    const words = v.trim().split(/[\s\-_.]+/).filter(Boolean).length;
+    const len = v.length;
+    const common = /^(?:1234|12345|123456|1234567|12345678|123456789|password|qwerty|11111111|00000000|abc123)/i.test(v);
+    if (!len) return { level: 0, pct: 0, text: `${min} أحرف على الأقل، والجملة الطويلة أقوى من الرموز`, cls: "" };
+    if (common) return { level: 1, pct: 22, text: "نمط مشهور، يُكسر فورًا. الطول أهم من الرموز", cls: "weak" };
+    if (len < min) return { level: 1, pct: Math.max(10, (len / min) * 40), text: `ضعيفة. أضف ${min - len} ${min - len === 1 ? "حرفًا" : min - len <= 10 ? "أحرف" : "حرفًا"}`, cls: "weak" };
+    let s = 1;
+    if (len >= 12) s++;
+    if (len >= 16 || words >= 3) s++;
+    if (/[A-Za-z]/.test(v) && /\d/.test(v)) s++;
+    if (/[^A-Za-z0-9\s]/.test(v) || /[\u0600-\u06FF]/.test(v)) s++;
+    if (s <= 2) return { level: 2, pct: 55, text: "متوسطة. أطِلها قليلًا لتصير أقوى", cls: "mid" };
+    return { level: 3, pct: 100, text: "قوية. الطول يغلب التعقيد", cls: "strong" };
+  }
+
+  // يربط حقل كلمة مرور بشريط قوة ونص تلميح يتحدثان أثناء الكتابة
+  function attachStrength(input, minFn) {
+    if (!input || input.dataset.meter) return;
+    input.dataset.meter = "1";
+    const field = input.closest(".password-field") || input;
+    const wrap = document.createElement("div");
+    wrap.className = "pw-live";
+    wrap.innerHTML = `<div class="pw-bar"><span></span></div><p class="pw-hint"></p>`;
+    field.after(wrap);
+    const bar = wrap.querySelector("span");
+    const hint = wrap.querySelector(".pw-hint");
+    const update = () => {
+      const r = strength(input.value, minFn());
+      bar.style.width = r.pct + "%";
+      wrap.className = "pw-live " + r.cls;
+      field.classList.remove("pw-weak", "pw-mid", "pw-strong");
+      if (r.cls) field.classList.add("pw-" + r.cls);
+      if (hint.textContent !== r.text) {
+        hint.textContent = r.text;
+        anim(hint, [{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
+      }
+    };
+    input.addEventListener("input", update);
+    update();
+    input._meterUpdate = update;
+  }
+
+  // ---------- رمي كلمة المرور الضعيفة ----------
+  // الحقل ينثني مثل المطاط ثم يقذف النقاط للأعلى ويُفرَّغ
+  async function throwOut(input) {
+    const field = input.closest(".password-field") || input;
+    const n = Math.min(Math.max(input.value.length, 4), 18);
+    if (reduce()) { input.value = ""; input.dispatchEvent(new Event("input")); return; }
+    const r = field.getBoundingClientRect();
+    const layer = document.createElement("div");
+    layer.className = "throw-layer";
+    layer.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    const W = r.width, H = r.height;
+    layer.innerHTML = `<svg width="${W}" height="${H + 60}" viewBox="0 0 ${W} ${H + 60}"><path class="band" d="M6 ${H - 3} Q ${W / 2} ${H - 3} ${W - 6} ${H - 3}"/></svg>`;
+    document.body.appendChild(layer);
+    const band = layer.querySelector(".band");
+    const dots = [];
+    // النقاط تبدأ من جهة النص (اليمين في العربي) وتمتد بالعرض الذي تشغله الكتابة
+    const startX = W - 22, gap = Math.min(10, (W - 60) / n);
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement("i");
+      d.className = "throw-dot";
+      d.style.left = startX - i * gap + "px";
+      d.style.top = H / 2 - 3 + "px";
+      layer.appendChild(d);
+      dots.push(d);
+    }
+    const saved = input.style.color;
+    input.style.color = "transparent";
+    field.classList.add("pw-throwing");
+    // 1) الشد للأسفل: الشريط ينحني والنقاط تنزل معه
+    const pull = 26;
+    const bend = (y) => band.setAttribute("d", `M6 ${H - 3} Q ${W / 2} ${H - 3 + y} ${W - 6} ${H - 3}`);
+    const t0 = performance.now();
+    await new Promise((res) => {
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / 260);
+        const e = 1 - Math.pow(1 - k, 3);
+        bend(pull * 2 * e);
+        dots.forEach((d) => {
+          const x = parseFloat(d.style.left) / W;
+          const curve = 4 * x * (1 - x);
+          d.style.transform = `translateY(${(H / 2 + pull * curve) * e}px)`;
+        });
+        k < 1 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+    input.value = "";
+    input.style.color = saved;
+    // 2) الإطلاق: الشريط يرتد، والنقاط تُقذف للأعلى وتتلاشى
+    anim(band, [{ d: `path("M6 ${H - 3} Q ${W / 2} ${H - 3 + pull * 2} ${W - 6} ${H - 3}")` }, { d: `path("M6 ${H - 3} Q ${W / 2} ${H - 3 - pull} ${W - 6} ${H - 3}")` }, { d: `path("M6 ${H - 3} Q ${W / 2} ${H + 4} ${W - 6} ${H - 3}")` }, { d: `path("M6 ${H - 3} Q ${W / 2} ${H - 3} ${W - 6} ${H - 3}")` }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" }).catch?.(() => {});
+    await Promise.all(dots.map((d, i) => {
+      const x = parseFloat(d.style.left) / W;
+      const curve = 4 * x * (1 - x);
+      const fromY = H / 2 + pull * curve;
+      const vx = (Math.random() - 0.5) * 120;
+      const up = 110 + Math.random() * 90;
+      return d.animate([
+        { transform: `translate(0, ${fromY}px) scale(1)`, opacity: 1 },
+        { transform: `translate(${vx * 0.6}px, ${-up * 0.8}px) scale(1.1)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${vx}px, ${-up + 40}px) scale(.4)`, opacity: 0 },
+      ], { duration: 640 + i * 8, easing: "cubic-bezier(.15,.85,.3,1)", fill: "both" }).finished;
+    }));
+    layer.remove();
+    field.classList.remove("pw-throwing");
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+  }
+
+  // ---------- اهتزاز الخطأ ----------
+  function shake(el) {
+    return anim(el, [
+      { transform: "translateX(0)" }, { transform: "translateX(-10px)" }, { transform: "translateX(9px)" },
+      { transform: "translateX(-6px)" }, { transform: "translateX(4px)" }, { transform: "translateX(0)" },
+    ], { duration: 420, easing: "ease-out", fill: "none" });
+  }
+
+  // ---------- أزرار بثلاث حالات ----------
+  function btnState(btn, st, label) {
+    if (!btn._orig) btn._orig = btn.innerHTML;
+    btn.classList.remove("is-loading", "is-done");
+    if (st === "loading") { btn.classList.add("is-loading"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span><span>${label || "جارٍ…"}</span>`; }
+    else if (st === "done") { btn.classList.add("is-done"); btn.innerHTML = `<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>${label || "تم"}</span>`; }
+    else { btn.disabled = false; btn.innerHTML = btn._orig; }
+  }
+
+  // ---------- نجاح الدخول: البطاقة تتحول دائرة، ثم صح، ثم تكشف الموقع ----------
+  async function loginSuccess(card, btn) {
+    btnState(btn, "done", "تم الدخول");
+    if (reduce()) return;
+    await wait(260);
+    const r = card.getBoundingClientRect();
+    const size = Math.min(150, r.width * 0.42);
+    const ov = document.createElement("div");
+    ov.className = "login-morph";
+    ov.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    ov.innerHTML = `<svg class="ring" viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44"/><path class="tick" d="M31 51l12 12 26-27"/></svg>`;
+    document.body.appendChild(ov);
+    card.style.visibility = "hidden";
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    await ov.animate([
+      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "24px" },
+      { left: cx - size / 2 + "px", top: cy - size / 2 + "px", width: size + "px", height: size + "px", borderRadius: "50%" },
+    ], { duration: 460, easing: "cubic-bezier(.7,0,.2,1)", fill: "both" }).finished;
+    ov.classList.add("spinning");
+    await wait(620);
+    ov.classList.remove("spinning");
+    ov.classList.add("checked");
+    await wait(520);
+    return { ov, cx, cy, size };
+  }
+  async function revealApp(handle, appRoot) {
+    if (!handle) return;
+    const { ov, cx, cy } = handle;
+    const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+    appRoot.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
+    ov.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.25)" }], { duration: 300, fill: "both" });
+    await appRoot.animate([{ clipPath: `circle(40px at ${cx}px ${cy}px)` }, { clipPath: `circle(${far}px at ${cx}px ${cy}px)` }], { duration: 720, easing: "cubic-bezier(.65,0,.25,1)", fill: "both" }).finished.catch(() => {});
+    appRoot.style.clipPath = "";
+    appRoot.getAnimations().forEach((a) => a.cancel());
+    ov.remove();
+  }
+
+  // ---------- دخول الصفحات والعناصر بالتتابع ----------
+  function enterView(view) {
+    if (reduce() || !view) return;
+    anim(view, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)", fill: "none" });
+    stagger(view.querySelectorAll(":scope > *"), 50, 14);
+  }
+  function stagger(nodes, step = 35, dy = 10, max = 14) {
+    if (reduce()) return;
+    [...nodes].slice(0, max).forEach((el, i) => {
+      el.animate([{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: "none" }], { duration: 360, delay: i * step, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+    });
+  }
+
+  // ---------- عدّاد الأرقام ----------
+  function countUp(root) {
+    if (reduce()) return;
+    root.querySelectorAll(".stat b").forEach((b) => {
+      const txt = b.textContent.replace(/[\u2066\u2069]/g, "");
+      const m = txt.match(/^([\d.,]+)(.*)$/);
+      if (!m) return;
+      const target = parseFloat(m[1].replace(/,/g, ""));
+      if (!isFinite(target) || target === 0) return;
+      const dec = (m[1].split(".")[1] || "").length;
+      const t0 = performance.now(), dur = 700;
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        b.textContent = "\u2066" + (target * e).toFixed(dec) + m[2] + "\u2069";
+        if (k < 1) requestAnimationFrame(step); else b.textContent = "\u2066" + txt + "\u2069";
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  // ---------- مؤشر التحميل أعلى الصفحة ----------
+  let pending = 0, barTimer;
+  const topbar = () => document.getElementById("top-progress");
+  function busy(on) {
+    const el = topbar();
+    if (!el) return;
+    pending = Math.max(0, pending + (on ? 1 : -1));
+    clearTimeout(barTimer);
+    if (pending > 0) { barTimer = setTimeout(() => el.classList.add("on"), 120); }
+    else { el.classList.add("done"); barTimer = setTimeout(() => el.classList.remove("on", "done"), 380); }
+  }
+
+  // ---------- تموّج عند الضغط ----------
+  function ripple(e) {
+    const b = e.target.closest(".primary-btn, .ghost-btn, .hb-btn, .chip, .nav-item, .fab, .bottom-nav a");
+    if (!b || reduce()) return;
+    const r = b.getBoundingClientRect();
+    const s = document.createElement("span");
+    s.className = "ripple";
+    const d = Math.max(r.width, r.height) * 2;
+    s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.appendChild(s);
+    s.animate([{ transform: "scale(0)", opacity: 0.35 }, { transform: "scale(1)", opacity: 0 }], { duration: 560, easing: "ease-out" }).finished.then(() => s.remove());
+  }
+  document.addEventListener("pointerdown", ripple);
+
+  // ---------- مؤشر القائمة الجانبية المنزلق ----------
+  function moveNavPill() {
+    const pill = document.getElementById("nav-pill");
+    const a = document.querySelector(".sidebar .nav-item.active");
+    if (!pill || !a || a.offsetParent === null) return;
+    pill.style.transform = `translateY(${a.offsetTop}px)`;
+    pill.style.height = a.offsetHeight + "px";
+    pill.style.opacity = 1;
+  }
+
+  // ---------- إزالة عنصر بانطواء ----------
+  function collapse(el) {
+    if (!el || reduce()) return Promise.resolve();
+    const h = el.offsetHeight;
+    return el.animate([{ opacity: 1, height: h + "px", transform: "none" }, { opacity: 0, height: h + "px", transform: "translateX(-30px)", offset: 0.5 }, { opacity: 0, height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" }], { duration: 420, easing: "ease-in", fill: "both" }).finished.catch(() => {});
+  }
+
+  // ---------- تبديل الوضع الليلي بدائرة تنتشر من الزر ----------
+  function themeSwitch(btn, apply) {
+    if (reduce() || !document.startViewTransition) return apply();
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const t = document.startViewTransition(apply);
+    t.ready.then(() => {
+      document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 560, easing: "cubic-bezier(.65,0,.25,1)", pseudoElement: "::view-transition-new(root)" });
+    }).catch(() => {});
+  }
+
+  // ---------- انفجار صغير عند اكتمال الرفع ----------
+  function burst(el) {
+    if (!el || reduce()) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const colors = ["#2DD4BF", "#F3B23F", "#1F9D62", "#FFC75A"];
+    for (let i = 0; i < 12; i++) {
+      const d = document.createElement("i");
+      d.className = "burst";
+      d.style.cssText = `left:${cx - 3}px;top:${cy - 3}px;background:${colors[i % 4]}`;
+      document.body.appendChild(d);
+      const a = (i / 12) * Math.PI * 2, dist = 26 + Math.random() * 18;
+      d.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist}px) scale(.2)`, opacity: 0 }], { duration: 560, easing: "cubic-bezier(.15,.85,.3,1)" }).finished.then(() => d.remove());
+    }
+  }
+
+  // ---------- التنزيل: الأيقونة تنزل وتطير نسخة صغيرة للأسفل مع شريط ----------
+  function downloadFx(btn, name) {
+    if (btn) {
+      btn.classList.remove("dl-go"); void btn.offsetWidth; btn.classList.add("dl-go");
+      setTimeout(() => btn.classList.remove("dl-go"), 900);
+    }
+    if (reduce()) return;
+    const from = btn ? btn.getBoundingClientRect() : { left: innerWidth / 2 - 20, top: innerHeight / 2 - 20, width: 40, height: 40 };
+    const chip = document.createElement("div");
+    chip.className = "dl-chip";
+    chip.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span>${(name || "").replace(/[<>&"]/g, "")}</span><b></b>`;
+    document.body.appendChild(chip);
+    const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
+    const x1 = innerWidth / 2, y1 = innerHeight - 70;
+    chip.style.left = x0 + "px"; chip.style.top = y0 + "px";
+    chip.animate([
+      { transform: "translate(-50%,-50%) scale(.3)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: .15 },
+      { transform: `translate(calc(-50% + ${(x1 - x0) * .5}px), calc(-50% + ${(y1 - y0) * .5 - 60}px)) scale(1)`, opacity: 1, offset: .45 },
+      { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0}px)) scale(1)`, opacity: 1, offset: .7 },
+      { transform: `translate(calc(-50% + ${x1 - x0}px), calc(-50% + ${y1 - y0 + 40}px)) scale(.8)`, opacity: 0 },
+    ], { duration: 1500, easing: "cubic-bezier(.3,.7,.3,1)" }).finished.then(() => chip.remove());
+  }
+
+  // ---------- شاشة البداية ----------
+  function hideSplash() {
+    const s = document.getElementById("splash");
+    if (!s) return;
+    s.classList.add("out");
+    setTimeout(() => s.remove(), 600);
+  }
+
+  return { strength, attachStrength, throwOut, shake, btnState, loginSuccess, revealApp, enterView, stagger, countUp, busy, moveNavPill, collapse, themeSwitch, hideSplash, burst, downloadFx, wait, reduce };
+})();
