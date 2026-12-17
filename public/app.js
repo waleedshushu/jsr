@@ -316,6 +316,13 @@ const TITLES = { home: "الرئيسية", files: "الملفات", admin: "ال
 let currentView = "home";
 
 let routed = false;
+const motionToggle = $("#motion-toggle");
+motionToggle.checked = !document.documentElement.classList.contains("no-motion");
+motionToggle.addEventListener("change", () => {
+  document.documentElement.classList.toggle("no-motion", !motionToggle.checked);
+  store.set("jisr-motion", motionToggle.checked ? "on" : "off");
+  toast(motionToggle.checked ? "تم تشغيل الحركات" : "تم إيقاف الحركات", "ok");
+});
 function route() {
   if (!state.me) return;
   let name = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0];

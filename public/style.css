@@ -477,9 +477,7 @@ html:not(.dark) .ic-sun, html.dark .ic-moon { display: none; }
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes flash { 0%, 30% { box-shadow: 0 0 0 2px var(--gold); border-color: var(--gold); } 100% { box-shadow: 0 0 0 0 transparent; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+html.no-motion *, html.no-motion *::before, html.no-motion *::after { animation: none !important; transition: none !important; }
 
 /* ---------- الجوال ---------- */
 @media (max-width: 900px) {
@@ -804,9 +802,7 @@ html.dark .brand-word, html.dark .login-mobile-mark { color: #F3B23F; --dot: #2D
 .dropzone.drag-over { transform: scale(1.02); box-shadow: 0 0 0 6px var(--gold-soft); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
-@media (prefers-reduced-motion: reduce) {
-  #splash, #splash * { animation: none !important; }
-}
+
 
 /* حركة التنزيل */
 .dl-go svg { animation: dlDrop .8s cubic-bezier(.3,.7,.3,1); }
@@ -935,9 +931,7 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 @keyframes freshIn { from { opacity: 0; transform: translateY(-14px) scale(.96); } }
 @keyframes freshGlow { 0%, 40% { box-shadow: 0 0 0 2px var(--cyan), 0 0 26px -4px var(--cyan); } 100% { box-shadow: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  #aurora i, .dz-orbit, .dz-ants rect, #splash::before { animation: none !important; }
-}
+
 
 /* شريط تقدم كل ملف: يمتلئ من اليمين، برأس مضيء ولمعة متحركة */
 .uq-bridge { display: none; }
@@ -980,3 +974,13 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 .gate-ghost { position: fixed !important; inset: 0; z-index: 320; pointer-events: none; display: flex !important; }
 .gate-ghost .login-card > * { animation: none !important; }
 .page-curtain { position: fixed; inset: 0; z-index: 260; pointer-events: none; background: linear-gradient(120deg, #14806F, #13304A); transform: scaleX(0); }
+
+.motion-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.motion-row p { margin: 4px 0 0; color: var(--text-faint); font-size: 13px; }
+.switch { position: relative; width: 52px; height: 32px; flex: none; }
+.switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch span { position: absolute; inset: 0; border-radius: 32px; background: var(--bg-raised); border: 1px solid var(--border); transition: background .25s; }
+.switch span::after { content: ""; position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: transform .3s cubic-bezier(.32,.72,0,1); }
+.switch input:checked + span { background: var(--ok); border-color: var(--ok); }
+.switch input:checked + span::after { transform: translateX(-20px); }
+.switch input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
