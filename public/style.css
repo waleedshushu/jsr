@@ -958,3 +958,35 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 @media (prefers-reduced-motion: reduce) {
   #aurora i, .dz-orbit, .dz-ants rect, .x-glow, .x-w1, .x-w2, .x-dots circle, #splash::before { animation: none !important; }
 }
+
+/* شريط تقدم كل ملف: يمتلئ من اليمين، برأس مضيء ولمعة متحركة */
+.uq-bridge { display: none; }
+.uq-line { grid-column: 2 / -1; height: 6px; border-radius: 6px; background: var(--bg-raised); position: relative; overflow: visible; margin-top: 2px; }
+.uq-line span { position: absolute; top: 0; bottom: 0; right: 0; width: 0; border-radius: 6px; overflow: visible;
+  background: linear-gradient(270deg, #2DD4BF, #7DD3FC 60%, #F3B23F); box-shadow: 0 0 12px -2px rgba(45,212,191,.7); transition: width .25s ease-out; }
+.uq-line span::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.28) 0 8px, transparent 8px 16px); background-size: 22px 100%; animation: stripes .7s linear infinite; }
+@keyframes stripes { to { background-position: -22px 0; } }
+.uq-line i { position: absolute; left: -5px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(45,212,191,.35), 0 0 12px #2DD4BF; }
+.uq-item.done .uq-line span { background: linear-gradient(270deg, #5ED69A, #1F9D62); box-shadow: 0 0 12px -2px rgba(31,157,98,.7); }
+.uq-item.done .uq-line span::before, .uq-item.done .uq-line i, .uq-item.error .uq-line i { display: none; }
+.uq-item.error .uq-line span { background: var(--danger); box-shadow: none; }
+
+/* ---------- عبور الجسر عند الدخول ---------- */
+.gate-bridge { position: fixed; z-index: 320; overflow: visible; pointer-events: none; }
+.gate-bridge .arc { fill: none; stroke: url(#gb); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(243,178,63,.6)); }
+.gate-bridge .hg { stroke: color-mix(in srgb, var(--gold) 70%, transparent); stroke-width: 2; stroke-linecap: round; transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); }
+.gate-bridge.hung .hg { animation: hang .35s var(--spring) forwards; animation-delay: calc(var(--k) * 30ms); }
+@keyframes hang { to { transform: scaleY(1); } }
+#login-btn { transform-origin: center; }
+.gate-dot { position: fixed; left: -7px; top: -7px; z-index: 330; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff 0 35%, #7DF3E1 60%, rgba(45,212,191,0) 72%); box-shadow: 0 0 18px 6px rgba(45,212,191,.75); }
+.gate-dot.tail { box-shadow: 0 0 10px 2px rgba(45,212,191,.45); background: #BFF7EE; }
+.gate-dot.flash { box-shadow: 0 0 40px 18px rgba(255,255,255,.9); }
+.gate-ghost { position: fixed !important; inset: 0; z-index: 310; overflow: hidden; pointer-events: none; display: flex !important; }
+.gate-ghost .login-card > *:not(.primary-btn) { opacity: 0 !important; }
+.gate-ghost .login-card .primary-btn { opacity: 0; }
+.gate-ghost { box-shadow: 0 0 80px rgba(0,0,0,.35); }
+.gate-ghost .login-card > * { animation: none !important; }
+
+.login-card.leaving > * { animation: none !important; }
+.login-card.leaving #login-btn { background: linear-gradient(270deg, #F3B23F, #2DD4BF) !important; box-shadow: 0 0 14px rgba(243,178,63,.55) !important; }
