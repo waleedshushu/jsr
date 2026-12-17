@@ -207,9 +207,8 @@ const Premium = (() => {
 
   function init() {
     aurora();
-    dropzoneBorder();
     if (fine() && !reduce()) {
-      document.addEventListener("pointermove", (e) => { spotlight(e); tilt(e); magnet(e); }, { passive: true });
+      document.addEventListener("pointermove", (e) => { spotlight(e); }, { passive: true });
       document.addEventListener("pointerleave", () => document.querySelectorAll(".tilting,.magnet").forEach((t) => { t.style.transform = ""; t.style.translate = ""; t.classList.remove("tilting", "magnet"); }));
     }
   }

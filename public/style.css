@@ -676,7 +676,7 @@ html.dark .brand-word, html.dark .login-mobile-mark { color: #F3B23F; --dot: #2D
 /* =====================================================
    الحركة (motion.js)
    ===================================================== */
-:root { --spring: cubic-bezier(.34,1.56,.64,1); }
+:root { --spring: cubic-bezier(.32,.72,0,1); }
 
 /* شاشة البداية */
 #splash { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--hero); transition: opacity .5s ease, transform .6s cubic-bezier(.65,0,.25,1); }
@@ -952,8 +952,6 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 .gate-dot.tail { box-shadow: 0 0 10px 2px rgba(45,212,191,.45); background: #BFF7EE; }
 .gate-dot.flash { box-shadow: 0 0 40px 18px rgba(255,255,255,.9); }
 .gate-ghost { position: fixed !important; inset: 0; z-index: 310; overflow: hidden; pointer-events: none; display: flex !important; }
-.gate-ghost .login-card > *:not(.primary-btn) { opacity: 0 !important; }
-.gate-ghost .login-card .primary-btn { opacity: 0; }
 .gate-ghost { box-shadow: 0 0 80px rgba(0,0,0,.35); }
 .gate-ghost .login-card > * { animation: none !important; }
 
@@ -970,3 +968,48 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 #xfer.err .x-bar span { background: var(--danger); box-shadow: none; }
 #xfer.indet .x-bar { overflow: hidden; }
 #xfer.indet .x-bar span::after { display: none; }
+
+
+/* =====================================================
+   نظام حركة هادئ: منحنى واحد، مدد قصيرة، بلا ارتداد ولا مبالغة
+   ===================================================== */
+:root { --ease-out: cubic-bezier(.32,.72,0,1); }
+/* إلغاء المؤثرات القديمة */
+.primary-btn::after, .dz-ants, .dz-orbit, .card::before, .stat::before, #aurora .grain, #splash::before { display: none !important; }
+.dropzone { border-color: color-mix(in srgb, var(--gold) 45%, var(--border)) !important; transition: border-color .2s, background-color .2s; }
+.dropzone.drag-over { transform: none; border-color: var(--cyan) !important; background-color: var(--cyan-soft); }
+.dropzone .dz-icon, .dropzone > svg, .dropzone .drop-ic { animation: none !important; }
+.file-row:hover .file-icon, .stat:hover .stat-ic { transform: none; }
+.primary-btn:hover { box-shadow: none; filter: brightness(1.04); }
+.primary-btn:active, .ghost-btn:active, .hb-btn:active, .icon-btn:active, .chip:active { transform: scale(.97); }
+.hero-waves path { animation: none; }
+/* الخلفية: تدرج ناعم ثابت تقريبًا */
+#aurora i { opacity: .28; filter: blur(100px); animation-duration: 60s !important; }
+html.dark #aurora i { opacity: .16; }
+.card::after, .stat::after, .file-row::after, .login-card::after { background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.06), transparent 45%); }
+html:not(.dark) .card::after, html:not(.dark) .stat::after, html:not(.dark) .file-row::after { background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 50%), rgba(243,178,63,.05), transparent 45%); }
+/* شاشة البداية: ظهور بسيط */
+#splash .sp-icon { animation: fadeUp .5s var(--ease-out) both !important; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+#splash .sp-word { animation: fadeUp .5s .08s var(--ease-out) both !important; }
+#splash .sp-bar { display: none; }
+#splash { transition: opacity .35s var(--ease-out); }
+#splash.out { transform: none; filter: none; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* شاشة الدخول */
+.login-card > *, .hero-points li { animation: fadeUp .45s var(--ease-out) both !important; }
+.login-card > *:nth-child(n) { animation-delay: calc(var(--d, 0) * 1ms); }
+/* النوافذ والقوائم والإشعارات */
+.modal-box, .palette-box { animation: popIn .22s var(--ease-out) !important; }
+@keyframes popIn { from { opacity: 0; transform: scale(.97) translateY(4px); } to { opacity: 1; transform: none; } }
+.context-menu, .dropdown { animation: popIn .16s var(--ease-out) !important; }
+.toast { animation: fadeUp .25s var(--ease-out) !important; }
+/* الملف الجديد: تظليل خفيف يتلاشى */
+.file-row.fresh { animation: freshBg 1.6s ease-out !important; }
+@keyframes freshBg { from { background-color: var(--cyan-soft); } }
+/* زر الدخول عند النجاح */
+.is-done { background: var(--ok) !important; }
+.tick { animation-duration: .25s; }
+#nav-pill { transition: transform .32s var(--ease-out), height .2s, opacity .2s; }
+
+.gate-ghost { box-shadow: none !important; }
+.gate-ghost .login-card { backdrop-filter: none; }
