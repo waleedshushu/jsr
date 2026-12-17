@@ -331,6 +331,7 @@ function route() {
   currentView = name;
   $$("[data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
   Motion.moveNavPill();
+  Motion.moveBottomPill();
   updateTitle();
   const apply = () => {
     VIEWS.forEach((v) => $(`#view-${v}`).classList.toggle("hidden", v !== name));
@@ -349,7 +350,7 @@ function route() {
   routed = true;
 }
 window.addEventListener("hashchange", route);
-window.addEventListener("resize", () => Motion.moveNavPill());
+window.addEventListener("resize", () => { Motion.moveNavPill(); Motion.moveBottomPill(); });
 const go = (v) => { location.hash = `#/${v}`; };
 
 function updateTitle() {

@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts.css?v=14" />
-<link rel="stylesheet" href="/style.css?v=14" />
+<link rel="stylesheet" href="/fonts.css?v=15" />
+<link rel="stylesheet" href="/style.css?v=15" />
 <script>try{if(localStorage.getItem("jisr-theme2")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
 </head>
 <body>
@@ -350,6 +350,7 @@
 
   <!-- شريط تنقل سفلي للجوال -->
   <nav class="bottom-nav" aria-label="التنقل">
+    <span id="bnav-pill" aria-hidden="true"></span>
     <a href="#/home" data-view="home"><svg><use href="#i-home"/></svg><span>الرئيسية</span></a>
     <a href="#/files" data-view="files"><svg><use href="#i-files"/></svg><span>الملفات</span></a>
     <button type="button" class="fab" id="fab-upload" aria-label="رفع ملف"><svg><use href="#i-upload"/></svg></button>
@@ -397,8 +398,8 @@
 <div id="drop-overlay" class="drop-overlay hidden"><div><svg><use href="#i-upload"/></svg><p>أفلت الملفات للرفع</p></div></div>
 
 <script src="/socket.io/socket.io.min.js"></script>
-<script src="/motion.js?v=14"></script>
-<script src="/premium.js?v=14"></script>
-<script src="/app.js?v=14"></script>
+<script src="/motion.js?v=15"></script>
+<script src="/premium.js?v=15"></script>
+<script src="/app.js?v=15"></script>
 </body>
 </html>
