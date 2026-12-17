@@ -893,7 +893,7 @@ function enqueue(fileList) {
     li.innerHTML = `${fileIconHtml({ name, owner: "", storedName: "" }).replace(/<img[^>]*>/, icon("i-files"))}
       <span class="uq-name" title="${esc(name)}">${esc(name)}</span>
       <span class="uq-state">بانتظار الرفع</span>
-      <div class="uq-bridge"><svg viewBox="0 0 300 26" preserveAspectRatio="none"><path class="deck" d="M4 24 H296"/><path class="rail" d="M4 22 Q150 -6 296 22"/><path class="fillp" d="M4 22 Q150 -6 296 22"/></svg><i class="rider"></i></div>`;
+      <div class="uq-line"><span><i></i></span></div>`;
     const cancel = document.createElement("button");
     cancel.className = "icon-btn uq-cancel";
     cancel.title = "إلغاء";
@@ -952,20 +952,8 @@ function uploadOne(job) {
     const xhr = new XMLHttpRequest();
     job.xhr = xhr;
     const st = job.li.querySelector(".uq-state");
-    const fp = job.li.querySelector(".fillp");
-    const rider = job.li.querySelector(".rider");
-    const len = fp.getTotalLength();
-    fp.style.strokeDasharray = len;
-    fp.style.strokeDashoffset = len;
-    // النقطة تسير على قوس الجسر بحسب نسبة التقدم (الكتابة العربية: من اليمين لليسار)
-    const bar = { set width(v) {
-      const k = Math.max(0, Math.min(1, parseFloat(v) / 100));
-      fp.style.strokeDashoffset = len * (1 - k);
-      const pt = fp.getPointAtLength(len * k);
-      rider.style.left = (pt.x / 300) * 100 + "%";
-      rider.style.top = (pt.y / 26) * 100 + "%";
-    } };
-    job.li.querySelector(".uq-bridge svg").style.transform = "scaleX(-1)";
+    const fillEl = job.li.querySelector(".uq-line span");
+    const bar = { set width(v) { fillEl.style.width = v; } };
     bar.width = "0%";
     xhr.open("POST", "/api/upload");
     xhr.upload.onprogress = (e) => {
@@ -982,7 +970,7 @@ function uploadOne(job) {
         job.li.classList.add("done");
         bar.width = "100%";
         st.innerHTML = `<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg> تم`;
-        Motion.burst(job.li.querySelector(".rider"));
+        Motion.burst(job.li.querySelector(".uq-line i"));
         job.li.querySelector(".uq-cancel").remove();
         resolve(true);
       } else { fail(job, r.error || "تعذر الرفع"); resolve(false); }

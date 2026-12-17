@@ -958,3 +958,15 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 @media (prefers-reduced-motion: reduce) {
   #aurora i, .dz-orbit, .dz-ants rect, .x-glow, .x-w1, .x-w2, .x-dots circle, #splash::before { animation: none !important; }
 }
+
+/* شريط تقدم كل ملف: يمتلئ من اليمين، برأس مضيء ولمعة متحركة */
+.uq-bridge { display: none; }
+.uq-line { grid-column: 2 / -1; height: 6px; border-radius: 6px; background: var(--bg-raised); position: relative; overflow: visible; margin-top: 2px; }
+.uq-line span { position: absolute; top: 0; bottom: 0; right: 0; width: 0; border-radius: 6px; overflow: visible;
+  background: linear-gradient(270deg, #2DD4BF, #7DD3FC 60%, #F3B23F); box-shadow: 0 0 12px -2px rgba(45,212,191,.7); transition: width .25s ease-out; }
+.uq-line span::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.28) 0 8px, transparent 8px 16px); background-size: 22px 100%; animation: stripes .7s linear infinite; }
+@keyframes stripes { to { background-position: -22px 0; } }
+.uq-line i { position: absolute; left: -5px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(45,212,191,.35), 0 0 12px #2DD4BF; }
+.uq-item.done .uq-line span { background: linear-gradient(270deg, #5ED69A, #1F9D62); box-shadow: 0 0 12px -2px rgba(31,157,98,.7); }
+.uq-item.done .uq-line span::before, .uq-item.done .uq-line i, .uq-item.error .uq-line i { display: none; }
+.uq-item.error .uq-line span { background: var(--danger); box-shadow: none; }
