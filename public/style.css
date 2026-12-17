@@ -960,7 +960,13 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 .login-card.leaving > * { animation: none !important; }
 .login-card.leaving #login-btn { background: linear-gradient(270deg, #F3B23F, #2DD4BF) !important; box-shadow: 0 0 14px rgba(243,178,63,.55) !important; }
 
-.uq-line span { background: var(--cyan) !important; box-shadow: none !important; }
-.uq-line span::before, .uq-line i { display: none !important; }
-.uq-item.done .uq-line span { background: var(--ok) !important; }
-.uq-item.error .uq-line span { background: var(--danger) !important; }
+/* شريط بطاقة النقل بنفس شكل شريط الملف: تدرّج، خطوط لامعة متحركة، ورأس مضيء */
+.x-bar { overflow: visible; }
+.x-bar span { overflow: visible; background: linear-gradient(270deg, #2DD4BF, #7DD3FC 60%, #F3B23F); box-shadow: 0 0 12px -2px rgba(45,212,191,.7); }
+.x-bar span::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.28) 0 8px, transparent 8px 16px); background-size: 22px 100%; animation: stripes .7s linear infinite; }
+.x-bar span::after { content: ""; position: absolute; left: -5px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(45,212,191,.35), 0 0 12px #2DD4BF; }
+#xfer.done .x-bar span { background: linear-gradient(270deg, #5ED69A, #1F9D62); box-shadow: 0 0 12px -2px rgba(31,157,98,.7); }
+#xfer.done .x-bar span::before, #xfer.done .x-bar span::after, #xfer.err .x-bar span::after, #xfer.err .x-bar span::before { display: none; }
+#xfer.err .x-bar span { background: var(--danger); box-shadow: none; }
+#xfer.indet .x-bar { overflow: hidden; }
+#xfer.indet .x-bar span::after { display: none; }
