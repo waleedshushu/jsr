@@ -589,7 +589,7 @@ document.addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]");
   if (!act) return;
   const a = act.dataset.act;
-  if (a === "download") { Motion.downloadFx(act, typeof f !== "undefined" && f ? f.name : ""); return; } // الرابط يعمل وحده
+  if (a === "download") { e.preventDefault(); Motion.downloadFx(act, f.name); Premium.download(fileUrl(f), f.name, f.size); return; }
   e.preventDefault();
   if (a === "preview") openPreview(f);
   else if (a === "info") showInfo(f);
@@ -649,7 +649,8 @@ async function downloadZip(items) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast("بدأ تنزيل الملف المضغوط", "ok");
+    Premium.hud.open({ mode: "down", title: "تجهيز الملف المضغوط", name: `${arNum.format(items.length)} ملفات`, indeterminate: true });
+    setTimeout(() => Premium.hud.success("بدأ تنزيل الملف المضغوط", `${arNum.format(items.length)} ملفات`), 1200);
   } catch (e) { toast(e.message, "err"); }
 }
 
@@ -681,7 +682,7 @@ function openFileMenu(f, anchor) {
   const canPrev = PREVIEW_EXT.includes(extOf(f.name));
   const items = [
     canPrev && ["i-eye", "معاينة", () => openPreview(f)],
-    ["i-download", "تنزيل", () => { Motion.downloadFx(null, f.name); location.href = fileUrl(f); }],
+    ["i-download", "تنزيل", () => Premium.download(fileUrl(f), f.name, f.size)],
     ["i-share", "رابط مشاركة مؤقت", () => shareDialog(f)],
     "-",
     ["i-edit", "إعادة تسمية", () => renameDialog(f)],
@@ -860,7 +861,7 @@ function openPreview(f) {
   const url = fileUrl(f, "view");
   $("#preview-name").textContent = f.name;
   $("#preview-download").href = fileUrl(f);
-  $("#preview-download").onclick = (e) => Motion.downloadFx(e.currentTarget, f.name);
+  $("#preview-download").onclick = (e) => { e.preventDefault(); Premium.download(fileUrl(f), f.name, f.size); };
   const b = $("#preview-body");
   if (["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"].includes(e)) b.innerHTML = `<img src="${url}" alt="${esc(f.name)}" />`;
   else if (e === "pdf") b.innerHTML = `<iframe src="${url}" title="${esc(f.name)}"></iframe>`;
@@ -919,13 +920,22 @@ function fail(job, msg) {
 async function pump() {
   if (uploading) return;
   uploading = true;
-  let ok = 0;
+  let ok = 0, bad = 0, idx = 0, doneBytes = 0;
+  const batch = { total: queue.reduce((a, j) => a + j.file.size, 0), count: queue.length };
+  Premium.hud.open({ mode: "up", name: queue[0] ? queue[0].name : "" });
   while (queue.length) {
     const job = queue.shift();
-    if (job.cancelled) continue;
-    if (await uploadOne(job)) ok++;
+    if (job.cancelled) { batch.total -= job.file.size; batch.count--; continue; }
+    idx++;
+    job.onp = (loaded) => Premium.hud.progress({ loaded: doneBytes + loaded, total: batch.total, name: job.name, idx, count: batch.count });
+    job.onp(0);
+    if (await uploadOne(job)) ok++; else bad++;
+    doneBytes += job.file.size;
   }
   uploading = false;
+  if (ok) Premium.hud.success(ok === 1 ? "تم الرفع" : `تم رفع ${arNum.format(ok)} ملفات`, bad ? `تعذر ${arNum.format(bad)}` : Premium.fmt(batch.total));
+  else if (bad) Premium.hud.error("تعذر الرفع");
+  else Premium.hud.hide();
   if (ok) {
     toast(ok === 1 ? "تم رفع الملف" : `تم رفع ${arNum.format(ok)} ملفات`, "ok", { label: "عرض", fn: () => go("files") });
     loadFiles(true); loadQuota();
@@ -962,6 +972,7 @@ function uploadOne(job) {
       if (!e.lengthComputable) return;
       const pct = Math.round((e.loaded / e.total) * 100);
       bar.width = pct + "%";
+      job.onp && job.onp(e.loaded);
       st.textContent = pct < 100 ? `${pct}% · ${formatSize(e.loaded)}` : "جاري الحفظ…";
     };
     xhr.onload = () => {

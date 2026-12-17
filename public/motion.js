@@ -282,7 +282,7 @@ const Motion = (() => {
       btn.classList.remove("dl-go"); void btn.offsetWidth; btn.classList.add("dl-go");
       setTimeout(() => btn.classList.remove("dl-go"), 900);
     }
-    if (reduce()) return;
+    return;
     const from = btn ? btn.getBoundingClientRect() : { left: innerWidth / 2 - 20, top: innerHeight / 2 - 20, width: 40, height: 40 };
     const chip = document.createElement("div");
     chip.className = "dl-chip";
@@ -301,9 +301,12 @@ const Motion = (() => {
   }
 
   // ---------- شاشة البداية ----------
-  function hideSplash() {
+  const bootAt = performance.now();
+  async function hideSplash() {
     const s = document.getElementById("splash");
     if (!s) return;
+    const left = 1400 - (performance.now() - bootAt);
+    if (left > 0 && !reduce()) await wait(left);
     s.classList.add("out");
     setTimeout(() => s.remove(), 600);
   }
