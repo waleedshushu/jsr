@@ -257,7 +257,6 @@ $("#login-form").addEventListener("submit", async (e) => {
     const ready = enterApp();
     await Motion.revealApp(h, $("#app-root"));
     await ready;
-    card.style.visibility = "";
     Motion.btnState(btn, "idle");
   } catch (ex) {
     Motion.btnState(btn, "idle");

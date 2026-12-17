@@ -135,41 +135,108 @@ const Motion = (() => {
     else { btn.disabled = false; btn.innerHTML = btn._orig; }
   }
 
-  // ---------- نجاح الدخول: البطاقة تتحول دائرة، ثم صح، ثم تكشف الموقع ----------
+  // ---------- نجاح الدخول: «عبور الجسر» ----------
+  // الحقول تتلاشى، الزر يتحول إلى سطح جسر، يُرسم القوس فوقه وتعبره نقطة مضيئة،
+  // ثم تنفتح الشاشة كبوابتين ويظهر الموقع من خلفها.
+  const done = (a) => a.finished.then(() => { try { a.commitStyles(); } catch (e) {} a.cancel(); }).catch(() => {});
   async function loginSuccess(card, btn) {
-    btnState(btn, "done", "تم الدخول");
-    if (reduce()) return;
-    await wait(260);
-    const r = card.getBoundingClientRect();
-    const size = Math.min(150, r.width * 0.42);
-    const ov = document.createElement("div");
-    ov.className = "login-morph";
-    ov.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
-    ov.innerHTML = `<svg class="ring" viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44"/><path class="tick" d="M31 51l12 12 26-27"/></svg>`;
-    document.body.appendChild(ov);
-    card.style.visibility = "hidden";
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    await ov.animate([
-      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "24px" },
-      { left: cx - size / 2 + "px", top: cy - size / 2 + "px", width: size + "px", height: size + "px", borderRadius: "50%" },
-    ], { duration: 460, easing: "cubic-bezier(.7,0,.2,1)", fill: "both" }).finished;
-    ov.classList.add("spinning");
-    await wait(620);
-    ov.classList.remove("spinning");
-    ov.classList.add("checked");
-    await wait(520);
-    return { ov, cx, cy, size };
+    btnState(btn, "done", "أهلًا بك");
+    if (reduce()) return null;
+    const screen = card.closest(".login-screen");
+    card.classList.add("leaving");
+    await wait(380);
+    // 1) بقية عناصر البطاقة تصعد وتختفي بالتتابع
+    const items = [...card.children].filter((el) => el !== btn && el.offsetParent !== null);
+    items.forEach((el, i) => done(el.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(-14px)", filter: "blur(4px)" }], { duration: 300, delay: i * 35, easing: "ease-in", fill: "both" })));
+    // 2) الزر ينضغط إلى خط ذهبي (سطح الجسر)
+    btn.innerHTML = "";
+    const br = btn.getBoundingClientRect();
+    await done(btn.animate([
+      { height: br.height + "px", paddingTop: getComputedStyle(btn).paddingTop, paddingBottom: getComputedStyle(btn).paddingBottom, minHeight: "0px", borderRadius: "14px", transform: "none" },
+      { height: "4px", paddingTop: "0px", paddingBottom: "0px", minHeight: "0px", borderRadius: "4px", transform: `translateY(${br.height / 2 - 2}px)` },
+    ], { duration: 380, delay: 120, easing: "cubic-bezier(.7,0,.2,1)", fill: "both" }));
+    // 3) رسم القوس والحبال فوق السطح
+    const r = btn.getBoundingClientRect();
+    const W = r.width, H = 90, y = r.top + r.height / 2;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "gate-bridge");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.style.cssText = `left:${r.left}px;top:${y - H + 2}px;width:${W}px;height:${H}px`;
+    const arcD = `M${W - 2} ${H - 2} Q ${W / 2} ${-H * 0.55} 2 ${H - 2}`;
+    let hangers = "";
+    for (let k = 1; k < 8; k++) {
+      const t = k / 8, x = (1 - t) * (W - 2) + t * 2;
+      const ay = (1 - t) * (1 - t) * (H - 2) + 2 * (1 - t) * t * (-H * 0.55) + t * t * (H - 2);
+      hangers += `<line class="hg" x1="${x}" y1="${ay}" x2="${x}" y2="${H - 2}" style="--k:${k}"/>`;
+    }
+    svg.innerHTML = `<defs><linearGradient id="gb" x1="1" x2="0"><stop offset="0" stop-color="#F3B23F"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs>${hangers}<path class="arc" d="${arcD}"/>`;
+    document.body.appendChild(svg);
+    const arc = svg.querySelector(".arc");
+    const L = arc.getTotalLength();
+    arc.style.strokeDasharray = L; arc.style.strokeDashoffset = L;
+    await arc.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 520, easing: "cubic-bezier(.6,0,.2,1)", fill: "both" }).finished;
+    svg.classList.add("hung");
+    await wait(220);
+    // 4) نقطة مضيئة تعبر الجسر من اليمين إلى اليسار مع ذيل
+    const dots = [0, 1, 2, 3, 4].map((i) => {
+      const d = document.createElement("i");
+      d.className = "gate-dot" + (i ? " tail" : "");
+      d.style.setProperty("--s", 1 - i * 0.17);
+      document.body.appendChild(d);
+      return d;
+    });
+    const t0 = performance.now(), dur = 760;
+    await new Promise((res) => {
+      const step = (t) => {
+        dots.forEach((d, i) => {
+          const k = Math.max(0, Math.min(1, (t - t0 - i * 38) / dur));
+          const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          const p = arc.getPointAtLength(L * e);
+          d.style.transform = `translate(${r.left + p.x}px, ${y - H + 2 + p.y}px) scale(var(--s))`;
+          d.style.opacity = k <= 0 ? 0 : 1;
+        });
+        (t - t0) < dur + 4 * 38 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+    dots.slice(1).forEach((d) => d.remove());
+    const head = dots[0];
+    head.classList.add("flash");
+    await wait(180);
+    // 5) تجميد الشاشة في نسخة ثابتة، لتنفتح كبوابتين بعد إظهار الموقع خلفها
+    const ghost = screen.cloneNode(true);
+    ghost.removeAttribute("id");
+    ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    ghost.classList.add("gate-ghost");
+    document.body.appendChild(ghost);
+    // إعادة الشاشة الأصلية لوضعها الطبيعي (لو سجّل خروج لاحقًا)
+    items.forEach((el) => (el.style.cssText = el.style.cssText.replace(/opacity[^;]*;?|transform[^;]*;?|filter[^;]*;?/g, "")));
+    ["height", "border-radius", "transform", "padding-top", "padding-bottom", "min-height"].forEach((k) => btn.style.removeProperty(k));
+    card.classList.remove("leaving");
+    btnState(btn, "idle");
+    card.style.visibility = "";
+    return { ghost, svg, head, cx: r.left + r.width * 0, cy: y };
   }
-  async function revealApp(handle, appRoot) {
-    if (!handle) return;
-    const { ov, cx, cy } = handle;
-    const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
-    appRoot.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
-    ov.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.25)" }], { duration: 300, fill: "both" });
-    await appRoot.animate([{ clipPath: `circle(40px at ${cx}px ${cy}px)` }, { clipPath: `circle(${far}px at ${cx}px ${cy}px)` }], { duration: 720, easing: "cubic-bezier(.65,0,.25,1)", fill: "both" }).finished.catch(() => {});
-    appRoot.style.clipPath = "";
-    appRoot.getAnimations().forEach((a) => a.cancel());
-    ov.remove();
+  async function revealApp(h, appRoot) {
+    if (!h) return;
+    const { ghost, svg, head } = h;
+    // نقطة الفصل: حدّ لوحة الترحيب في الكمبيوتر، ومنتصف الشاشة في الجوال
+    const hero = ghost.querySelector(".login-hero");
+    const hr = hero && hero.offsetParent !== null ? hero.getBoundingClientRect() : null;
+    const split = hr ? (hr.left > innerWidth / 2 ? hr.left : hr.right) : innerWidth / 2;
+    const right = ghost, left = ghost.cloneNode(true);
+    document.body.appendChild(left);
+    right.style.clipPath = `inset(0 0 0 ${split}px)`;
+    left.style.clipPath = `inset(0 ${innerWidth - split}px 0 0)`;
+    const ease = "cubic-bezier(.76,0,.24,1)";
+    head.animate([{ opacity: 1, filter: "brightness(1)" }, { opacity: 0, filter: "brightness(2)" }], { duration: 420, easing: "ease-out", fill: "both" }).finished.then(() => head.remove());
+    svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "both" }).finished.then(() => svg.remove());
+    appRoot.animate([{ opacity: 0.3, transform: "scale(.93)", filter: "blur(14px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 950, delay: 80, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+    await Promise.all([
+      right.animate([{ transform: "none" }, { transform: `translateX(${innerWidth - split + 40}px)` }], { duration: 880, easing: ease, fill: "both" }).finished,
+      left.animate([{ transform: "none" }, { transform: `translateX(${-split - 40}px)` }], { duration: 880, easing: ease, fill: "both" }).finished,
+    ]);
+    right.remove(); left.remove();
   }
 
   // ---------- دخول الصفحات والعناصر بالتتابع ----------
