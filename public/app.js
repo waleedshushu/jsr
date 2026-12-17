@@ -328,16 +328,18 @@ function route() {
   const apply = () => {
     VIEWS.forEach((v) => $(`#view-${v}`).classList.toggle("hidden", v !== name));
     window.scrollTo({ top: 0 });
-    Motion.enterView($(`#view-${name}`));
+    if (name === "files") renderFiles();
+    const view = $(`#view-${name}`);
+    Motion.enterView(view);
+    // صفوف الملفات تتضح من الضبابية واحدًا بعد الآخر، مثل النمط ب
+    if (name === "files") Motion.blurIn($$("#files-list .file-row, #files-list .owner-group"), 120, 40);
+    if (name === "home") setTimeout(() => Motion.countUp($("#home-stats")), 150);
+    if (name === "admin") loadAdmin();
+    if (name === "activity") loadActivity();
   };
   if (prev && prev !== name && routed) Motion.blurSwap($(`#view-${prev}`), apply);
   else apply();
   routed = true;
-  if (name === "home") Motion.countUp($("#home-stats"));
-  if (name === "files") Motion.stagger($$("#files-list .file-row, #files-list .owner-group"), 28, 8, 16);
-  if (name === "admin") loadAdmin();
-  if (name === "activity") loadActivity();
-  if (name === "files") renderFiles();
 }
 window.addEventListener("hashchange", route);
 window.addEventListener("resize", () => Motion.moveNavPill());
