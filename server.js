@@ -80,6 +80,9 @@ app.use(async (req, res, next) => {
   next();
 });
 
+// فحص خفيف بلا تسجيل دخول — يستخدمه منبّه الإبقاء صاحيًا
+app.get("/healthz", (req, res) => res.type("text").set("Cache-Control", "no-store").send("ok"));
+
 app.use(express.static(path.join(__dirname, "public"), {
   maxAge: "1h",
   // الصفحة الرئيسية لا تُخزَّن، حتى تظهر التحديثات فورًا بعد كل نشر
@@ -746,6 +749,24 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return res.destroy();
   res.status(500).json({ ok: false, error: "حدث خطأ في السيرفر" });
 });
+
+// ---------- إبقاء الموقع صاحيًا وقت الدوام ----------
+// الخدمة المجانية في Render تنام بعد 15 دقيقة بلا زيارات. هنا يزور الموقع نفسه كل 10 دقائق
+// من الأحد إلى الخميس، 8:00 صباحًا – 4:00 عصرًا بتوقيت الرياض فقط. الجمعة والسبت لا شيء، فينام.
+// الإيقاظ الصباحي يتولاه GitHub Actions (.github/workflows/wake.yml) لأن الخادم النائم لا يوقظ نفسه.
+const KEEPAWAKE_URL = process.env.KEEPAWAKE_URL || process.env.RENDER_EXTERNAL_URL || "";
+function inWorkHours(d = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Riyadh", weekday: "short", hour: "numeric", hourCycle: "h23" }).formatToParts(d);
+  const wd = parts.find((p) => p.type === "weekday").value;
+  const h = +parts.find((p) => p.type === "hour").value;
+  return ["Sun", "Mon", "Tue", "Wed", "Thu"].includes(wd) && h >= 8 && h < 16;
+}
+if (KEEPAWAKE_URL && process.env.KEEPAWAKE !== "off") {
+  setInterval(() => {
+    if (!inWorkHours()) return;
+    fetch(KEEPAWAKE_URL.replace(/\/$/, "") + "/healthz", { signal: AbortSignal.timeout(20000) }).catch(() => {});
+  }, 10 * 60 * 1000).unref();
+}
 
 // ---------- الإقلاع ----------
 (async () => {
