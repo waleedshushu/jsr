@@ -253,7 +253,7 @@ $("#login-form").addEventListener("submit", async (e) => {
     });
     state.me = data.user;
     $("#login-password").value = "";
-    const h = await Motion.loginSuccess(card, btn);
+    const h = await Motion.loginSuccess(card, btn, state.me.username);
     const ready = enterApp();
     await Motion.revealApp(h, $("#app-root"));
     await ready;
@@ -315,17 +315,24 @@ const ADMIN_VIEWS = ["admin", "activity"];
 const TITLES = { home: "الرئيسية", files: "الملفات", admin: "الحسابات", activity: "النشاط", account: "حسابي" };
 let currentView = "home";
 
+let routed = false;
 function route() {
   if (!state.me) return;
   let name = (location.hash.replace(/^#\/?/, "") || "home").split("?")[0];
   if (!VIEWS.includes(name) || (ADMIN_VIEWS.includes(name) && state.me.role !== "admin")) name = "home";
+  const prev = currentView;
   currentView = name;
-  VIEWS.forEach((v) => $(`#view-${v}`).classList.toggle("hidden", v !== name));
   $$("[data-view]").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
-  updateTitle();
-  window.scrollTo({ top: 0 });
   Motion.moveNavPill();
-  Motion.enterView($(`#view-${name}`));
+  updateTitle();
+  const apply = () => {
+    VIEWS.forEach((v) => $(`#view-${v}`).classList.toggle("hidden", v !== name));
+    window.scrollTo({ top: 0 });
+    Motion.enterView($(`#view-${name}`));
+  };
+  if (prev && prev !== name && routed) Motion.blurSwap($(`#view-${prev}`), apply);
+  else apply();
+  routed = true;
   if (name === "home") Motion.countUp($("#home-stats"));
   if (name === "files") Motion.stagger($$("#files-list .file-row, #files-list .owner-group"), 28, 8, 16);
   if (name === "admin") loadAdmin();
