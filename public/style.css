@@ -984,3 +984,18 @@ html.dark .skeleton-row::after { background: linear-gradient(90deg, transparent,
 .switch input:checked + span { background: var(--ok); border-color: var(--ok); }
 .switch input:checked + span::after { transform: translateX(-20px); }
 .switch input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- الشريط السفلي: كبسولة تنزلق وتتمطط بين الأزرار ---------- */
+.bottom-nav { -webkit-tap-highlight-color: transparent; }
+.bottom-nav a, .bottom-nav .fab { -webkit-tap-highlight-color: transparent; z-index: 1; overflow: visible !important; }
+.bottom-nav a.active { background: transparent !important; }
+#bnav-pill { position: absolute; top: 6px; height: 44px; left: 0; width: 0; border-radius: 14px; background: color-mix(in srgb, var(--gold) 18%, transparent); opacity: 0; pointer-events: none; z-index: 0; }
+.bottom-nav a svg { transition: transform .45s cubic-bezier(.34,1.4,.64,1), color .25s; }
+.bottom-nav a span { transition: color .25s; }
+.bottom-nav a.active svg { transform: translateY(-2px) scale(1.12); }
+.bottom-nav a:active svg { transform: scale(.88); }
+.fab { transition: transform .35s cubic-bezier(.34,1.4,.64,1), box-shadow .25s; }
+.fab:active { transform: scale(.9); }
+/* خط التحميل العلوي وخط كل ملف: نكتفي بالدائرة */
+#top-progress { display: none !important; }
+.uq-line { display: none !important; }

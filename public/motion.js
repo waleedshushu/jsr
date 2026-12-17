@@ -235,7 +235,7 @@ const Motion = (() => {
 
   // ---------- تموّج عند الضغط ----------
   function ripple(e) {
-    const b = e.target.closest(".primary-btn, .ghost-btn, .hb-btn, .chip, .nav-item, .fab, .bottom-nav a");
+    const b = e.target.closest(".primary-btn, .ghost-btn, .hb-btn, .chip, .nav-item");
     if (!b || reduce()) return;
     const r = b.getBoundingClientRect();
     const s = document.createElement("span");
@@ -255,6 +255,24 @@ const Motion = (() => {
     pill.style.transform = `translateY(${a.offsetTop}px)`;
     pill.style.height = a.offsetHeight + "px";
     pill.style.opacity = 1;
+  }
+
+  // ---------- كبسولة الشريط السفلي ----------
+  let bnavLast = null;
+  function moveBottomPill() {
+    const pill = document.getElementById("bnav-pill");
+    const nav = pill && pill.parentElement;
+    const a = nav && nav.querySelector("a.active");
+    if (!pill || !a || getComputedStyle(nav).display === "none") return;
+    const nr = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+    const to = { left: r.left - nr.left + 4, width: r.width - 8, top: r.top - nr.top - 2, height: r.height + 4 };
+    const set = (o) => Object.assign(pill.style, { left: o.left + "px", width: o.width + "px", top: o.top + "px", height: o.height + "px" });
+    if (!bnavLast || reduce()) { set(to); pill.style.opacity = 1; bnavLast = to; return; }
+    const from = bnavLast;
+    const midL = Math.min(from.left, to.left), midR = Math.max(from.left + from.width, to.left + to.width);
+    const px = (o) => ({ left: o.left + "px", width: o.width + "px", top: o.top + "px", height: o.height + "px" });
+    pill.animate([px(from), { left: midL + "px", width: midR - midL + "px", top: to.top + 4 + "px", height: to.height - 8 + "px", offset: 0.45 }, px(to)], { duration: 560, easing: "cubic-bezier(.32,.72,0,1)" });
+    set(to); pill.style.opacity = 1; bnavLast = to;
   }
 
   // ---------- إزالة عنصر بانطواء ----------
@@ -327,5 +345,5 @@ const Motion = (() => {
     setTimeout(() => s.remove(), 600);
   }
 
-  return { blurIn, blurSwap, strength, attachStrength, throwOut, shake, btnState, loginSuccess, revealApp, enterView, stagger, countUp, busy, moveNavPill, collapse, themeSwitch, hideSplash, burst, downloadFx, wait, reduce };
+  return { moveBottomPill, blurIn, blurSwap, strength, attachStrength, throwOut, shake, btnState, loginSuccess, revealApp, enterView, stagger, countUp, busy, moveNavPill, collapse, themeSwitch, hideSplash, burst, downloadFx, wait, reduce };
 })();
