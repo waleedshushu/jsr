@@ -19,7 +19,7 @@ const Premium = (() => {
   // ======================================================
   // بطاقة النقل (الرفع والتنزيل)
   // ======================================================
-  const CIRC = 2 * Math.PI * 52;
+  // بطاقة بسيطة: اسم الملف والنسبة، وشريط يمتلئ من اليمين إلى اليسار، وتحته السرعة والوقت المتبقي
   let hud, s = {};
   function build() {
     if (hud) return hud;
@@ -28,119 +28,71 @@ const Premium = (() => {
     hud.setAttribute("role", "status");
     hud.setAttribute("aria-live", "polite");
     hud.innerHTML = `
-      <div class="x-glow"></div>
       <div class="x-card">
-        <div class="x-orb">
-          <svg viewBox="0 0 120 120" class="x-ring">
-            <defs>
-              <linearGradient id="xg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset=".55" stop-color="#7DD3FC"/><stop offset="1" stop-color="#F3B23F"/></linearGradient>
-              <clipPath id="xclip"><circle cx="60" cy="60" r="44"/></clipPath>
-            </defs>
-            <circle class="x-track" cx="60" cy="60" r="52"/>
-            <circle class="x-prog" cx="60" cy="60" r="52" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
-            <g clip-path="url(#xclip)">
-              <circle cx="60" cy="60" r="44" class="x-well"/>
-              <g class="x-liquid">
-                <path class="x-w1" d="M-120 8 Q -90 -2 -60 8 T 0 8 T 60 8 T 120 8 T 180 8 T 240 8 V 140 H -120 Z"/>
-                <path class="x-w2" d="M-120 8 Q -90 18 -60 8 T 0 8 T 60 8 T 120 8 T 180 8 T 240 8 V 140 H -120 Z"/>
-              </g>
-            </g>
-            <path class="x-tick" d="M42 61 l12 12 l25 -27"/>
-            <path class="x-cross" d="M47 47 L73 73 M73 47 L47 73"/>
-          </svg>
-          <div class="x-pct"><b>0</b><small>%</small></div>
+        <div class="x-top">
+          <span class="x-ic"><svg viewBox="0 0 24 24"><path class="x-arrow" d="M12 19V6m0 0l-5 5m5-5l5 5"/><path class="x-ok" d="M5 12.5l4.5 4.5L19 7"/><path class="x-no" d="M7 7l10 10M17 7L7 17"/></svg></span>
+          <div class="x-text"><span class="x-title"></span><span class="x-name"></span></div>
+          <b class="x-pct">0%</b>
+          <button class="x-close" aria-label="إخفاء">×</button>
         </div>
-        <div class="x-body">
-          <div class="x-top"><span class="x-title"></span><button class="x-close" aria-label="إخفاء">×</button></div>
-          <div class="x-name"></div>
-          <svg class="x-bridge" viewBox="0 0 220 50">
-            <path class="x-arc" d="M196 38 Q110 -8 24 38"/>
-            <path class="x-deck" d="M8 42 H212"/>
-            <g class="x-end x-from"><rect x="196" y="28" width="18" height="18" rx="5"/></g>
-            <g class="x-end x-to"><rect x="6" y="28" width="18" height="18" rx="5"/></g>
-            <g class="x-dots">${Array.from({ length: 7 }, (_, i) => `<circle r="2.6" style="--i:${i}"/>`).join("")}</g>
-          </svg>
-          <div class="x-meta"><span class="x-speed"></span><span class="x-eta"></span><span class="x-count"></span></div>
-        </div>
+        <div class="x-bar"><span></span></div>
+        <div class="x-meta"><span class="x-speed"></span><span class="x-eta"></span><span class="x-count"></span></div>
       </div>`;
     document.body.appendChild(hud);
     hud.querySelector(".x-close").onclick = () => hide();
     return hud;
   }
-
-  let shownPct = 0, targetPct = 0, raf;
-  function tickPct() {
-    shownPct += (targetPct - shownPct) * 0.18;
-    if (Math.abs(targetPct - shownPct) < 0.15) shownPct = targetPct;
-    paint(shownPct);
-    if (shownPct !== targetPct) raf = requestAnimationFrame(tickPct); else raf = null;
-  }
-  function paint(p) {
-    hud.querySelector(".x-pct b").textContent = Math.round(p);
-    hud.querySelector(".x-prog").style.strokeDashoffset = CIRC * (1 - p / 100);
-    hud.querySelector(".x-liquid").style.transform = `translateY(${104 - p * 0.9}px)`;
-  }
+  const q = (c) => hud.querySelector(c);
   function setPct(p) {
-    targetPct = Math.max(0, Math.min(100, p));
-    if (reduce()) { shownPct = targetPct; paint(shownPct); return; }
-    if (!raf) raf = requestAnimationFrame(tickPct);
+    p = Math.max(0, Math.min(100, p));
+    q(".x-bar span").style.width = p + "%";
+    q(".x-pct").textContent = Math.round(p) + "%";
   }
-
   function open({ mode = "up", title, name = "", indeterminate = false }) {
     build();
     clearTimeout(s.hideT);
-    s = { mode, t0: performance.now(), lastT: performance.now(), lastB: 0, speed: 0 };
-    shownPct = targetPct = 0; paint(0);
+    s = { lastT: performance.now(), lastB: 0, speed: 0 };
     hud.className = `show mode-${mode}${indeterminate ? " indet" : ""}`;
-    hud.querySelector(".x-title").textContent = title || (mode === "up" ? "جارٍ الرفع" : "جارٍ التنزيل");
-    hud.querySelector(".x-name").textContent = name;
-    hud.querySelector(".x-speed").textContent = "";
-    hud.querySelector(".x-eta").textContent = "";
-    hud.querySelector(".x-count").textContent = "";
-    hud.style.setProperty("--flow", "1.6s");
+    q(".x-title").textContent = title || (mode === "up" ? "جارٍ الرفع" : "جارٍ التنزيل");
+    q(".x-name").textContent = name;
+    ["x-speed", "x-eta", "x-count"].forEach((c) => (q("." + c).textContent = ""));
+    q(".x-bar span").style.transition = "none";
+    setPct(0);
+    void hud.offsetWidth;
+    q(".x-bar span").style.transition = "";
+    if (indeterminate) q(".x-pct").textContent = "";
   }
-  // loaded/total بالبايت، idx/count لعدد الملفات
   function progress({ loaded, total, name, idx, count }) {
     if (!hud || !hud.classList.contains("show")) return;
-    const now = performance.now();
-    const dt = (now - s.lastT) / 1000;
-    if (dt > 0.25) {
+    const now = performance.now(), dt = (now - s.lastT) / 1000;
+    if (dt > 0.3) {
       const inst = (loaded - s.lastB) / dt;
       s.speed = s.speed ? s.speed * 0.7 + inst * 0.3 : inst;
       s.lastT = now; s.lastB = loaded;
-      hud.querySelector(".x-speed").textContent = s.speed > 0 ? fmt(s.speed) + "/ث" : "";
-      if (total) hud.querySelector(".x-eta").textContent = fmtTime((total - loaded) / s.speed) ? "باقي " + fmtTime((total - loaded) / s.speed) : "";
-      // كلما زادت السرعة، جرت النقاط على الجسر أسرع
-      const mbps = s.speed / 1048576;
-      hud.style.setProperty("--flow", Math.max(0.45, 1.8 - Math.min(mbps, 10) * 0.13).toFixed(2) + "s");
+      q(".x-speed").textContent = s.speed > 0 ? fmt(s.speed) + "/ث" : "";
+      const left = total && s.speed > 0 ? fmtTime((total - loaded) / s.speed) : "";
+      q(".x-eta").textContent = left ? "باقي " + left : "";
     }
-    if (name != null) hud.querySelector(".x-name").textContent = name;
-    if (count > 1) hud.querySelector(".x-count").textContent = `${idx} من ${count}`;
+    if (name != null) q(".x-name").textContent = name;
+    q(".x-count").textContent = count > 1 ? `${idx} من ${count}` : "";
     if (total) { hud.classList.remove("indet"); setPct((loaded / total) * 100); }
-    else hud.querySelector(".x-pct b").textContent = fmt(loaded).split(" ")[0], hud.querySelector(".x-pct small").textContent = fmt(loaded).split(" ")[1] || "";
+    else q(".x-pct").textContent = fmt(loaded);
   }
   function success(text, sub = "") {
     if (!hud) return;
     hud.classList.remove("indet");
-    hud.querySelector(".x-pct small").textContent = "%";
     setPct(100);
-    setTimeout(() => {
-      hud.classList.add("done");
-      hud.querySelector(".x-title").textContent = text;
-      hud.querySelector(".x-name").textContent = sub;
-      hud.querySelector(".x-eta").textContent = "";
-      hud.querySelector(".x-count").textContent = "";
-      const orb = hud.querySelector(".x-orb").getBoundingClientRect();
-      confetti(orb.left + orb.width / 2, orb.top + orb.height / 2);
-      s.hideT = setTimeout(hide, 2600);
-    }, reduce() ? 0 : 380);
+    hud.classList.add("done");
+    q(".x-title").textContent = text;
+    q(".x-name").textContent = sub;
+    ["x-eta", "x-count"].forEach((c) => (q("." + c).textContent = ""));
+    s.hideT = setTimeout(hide, 2600);
   }
   function error(text) {
     if (!hud) return;
     hud.classList.remove("indet");
     hud.classList.add("err");
-    hud.querySelector(".x-title").textContent = text;
-    if (!reduce()) hud.querySelector(".x-card").animate([{ transform: "translateX(0)" }, { transform: "translateX(-9px)" }, { transform: "translateX(8px)" }, { transform: "translateX(-4px)" }, { transform: "none" }], { duration: 420 });
+    q(".x-title").textContent = text;
     s.hideT = setTimeout(hide, 4200);
   }
   function hide() { if (hud) hud.classList.remove("show"); }

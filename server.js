@@ -83,7 +83,7 @@ app.use(async (req, res, next) => {
 app.use(express.static(path.join(__dirname, "public"), {
   maxAge: "1h",
   // الصفحة الرئيسية لا تُخزَّن، حتى تظهر التحديثات فورًا بعد كل نشر
-  setHeaders: (res, file) => { if (file.endsWith(".html") || file.endsWith("manifest.json")) res.setHeader("Cache-Control", "no-cache"); },
+  setHeaders: (res, file) => { if (/\.(html|js|css|json)$/.test(file)) res.setHeader("Cache-Control", "no-cache"); },
 }));
 
 const loginLimiter = rateLimit({
