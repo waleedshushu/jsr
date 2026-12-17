@@ -12,12 +12,12 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts.css?v=16" />
-<link rel="stylesheet" href="/style.css?v=16" />
+<link rel="stylesheet" href="/fonts.css?v=17" />
+<link rel="stylesheet" href="/style.css?v=17" />
 <script>try{if(localStorage.getItem("jisr-theme2")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
 </head>
 <body>
-<script>try { if (localStorage.getItem("jisr-motion") === "off") document.documentElement.classList.add("no-motion"); } catch (e) {}</script>
+<script>try { localStorage.removeItem("jisr-motion"); } catch (e) {}</script>
 <div id="splash" aria-hidden="true">
   <svg class="sp-icon" viewBox="0 0 512 512"><use href="#logo"/></svg>
   <svg class="sp-word" viewBox="0 0 2536 974"><use href="#wordmark"/></svg>
@@ -316,12 +316,6 @@
       <main class="view hidden" id="view-account">
         <div class="page-head"><h2>حسابي</h2></div>
         <section class="card narrow">
-          <div class="motion-row">
-            <div><h3>الحركات والانتقالات</h3><p>أطفئها إذا تفضّل الموقع ثابتًا بدون حركة.</p></div>
-            <label class="switch"><input type="checkbox" id="motion-toggle" aria-label="تشغيل الحركات" checked /><span></span></label>
-          </div>
-        </section>
-        <section class="card narrow">
           <div class="section-head"><h3>تغيير كلمة المرور</h3></div>
           <form id="change-password-form" class="stack-form">
             <label for="current-password">كلمة المرور الحالية</label>
@@ -398,9 +392,9 @@
 <div id="drop-overlay" class="drop-overlay hidden"><div><svg><use href="#i-upload"/></svg><p>أفلت الملفات للرفع</p></div></div>
 
 <script src="/socket.io/socket.io.min.js"></script>
-<script src="/motion.js?v=16"></script>
-<script src="/craft.js?v=16"></script>
-<script src="/premium.js?v=16"></script>
-<script src="/app.js?v=16"></script>
+<script src="/motion.js?v=17"></script>
+<script src="/craft.js?v=17"></script>
+<script src="/premium.js?v=17"></script>
+<script src="/app.js?v=17"></script>
 </body>
 </html>
