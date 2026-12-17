@@ -196,6 +196,11 @@ const Motion = (() => {
     });
   }
 
+  function blurIn(nodes, base = 0, step = 40, max = 14) {
+    if (reduce()) return;
+    [...nodes].slice(0, max).forEach((el, i) => el.animate([{ opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0)" }], { duration: 600, delay: base + i * step, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" }));
+  }
+
   // ---------- عدّاد الأرقام ----------
   function countUp(root) {
     if (reduce()) return;
@@ -206,7 +211,7 @@ const Motion = (() => {
       const target = parseFloat(m[1].replace(/,/g, ""));
       if (!isFinite(target) || target === 0) return;
       const dec = (m[1].split(".")[1] || "").length;
-      const t0 = performance.now(), dur = 700;
+      const t0 = performance.now(), dur = 900;
       const step = (t) => {
         const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
         b.textContent = "\u2066" + (target * e).toFixed(dec) + m[2] + "\u2069";
@@ -322,5 +327,5 @@ const Motion = (() => {
     setTimeout(() => s.remove(), 600);
   }
 
-  return { blurSwap, strength, attachStrength, throwOut, shake, btnState, loginSuccess, revealApp, enterView, stagger, countUp, busy, moveNavPill, collapse, themeSwitch, hideSplash, burst, downloadFx, wait, reduce };
+  return { blurIn, blurSwap, strength, attachStrength, throwOut, shake, btnState, loginSuccess, revealApp, enterView, stagger, countUp, busy, moveNavPill, collapse, themeSwitch, hideSplash, burst, downloadFx, wait, reduce };
 })();
